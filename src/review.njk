@@ -1,0 +1,15 @@
+---
+layout: base.njk
+pagination:
+  data: library.reviews
+  size: 1
+  alias: item
+permalink: "{{ item.path }}"
+---
+{% from "entry.njk" import entry %}
+<div class="annual detail">
+  <div class="actions"><a href="/#{{ item.kind }}">← All {{ item.kind }}</a>
+    {% if item.season != "all" %}<a href="/{{ item.kind }}/{{ item.season }}/#entry-{{ item.kind }}-{{ item.id }}">{{ item.season }} in {{ item.kind }} →</a>{% endif %}
+  </div>
+  {{ entry(item,true) }}
+</div>

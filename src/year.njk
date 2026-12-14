@@ -1,0 +1,32 @@
+---
+layout: base.njk
+pagination:
+  data: library.years
+  size: 1
+  alias: group
+permalink: "{{ group.path }}"
+---
+{% from "entry.njk" import entry %}
+<div class="annual">
+  <a href="/#{{ group.kind }}">← {{ group.label }}</a>
+  <h1>{{ group.year }} in {{ group.kind }}</h1>
+  <p class="summary">{{ group.items.length }} {{ group.kind }}　 ★ {{ group.stars.length }} {{ group.top }}　 ❤ {{ group.hearts.length }} Liked</p>
+  <div class="mosaic">
+  {% for i in group.items %}<a href="#entry-{{ i.kind }}-{{ i.id }}"><img src="{{ i.image | asset }}" alt="{{ i.title | escape }}" width="120" height="180"></a>{% endfor %}
+  </div>
+  <div class="actions"><a href="collage.jpg" download="{{ group.year }}-{{ group.kind }}.jpg">Download collage ↓</a><a class="share" href="{{ group.path }}">Permalink</a></div>
+  {% if group.intro.quote %}
+    <blockquote>“{{ group.intro.quote | escape }}”<cite>From <a href="{{ group.intro.link }}">{{ group.intro.source | escape }}</a></cite></blockquote>
+  {% elif group.intro.text %}{{ group.intro.text | prose | safe }}{% endif %}
+  <h2>Highlights</h2>
+  {% for picks in [group.stars,group.hearts] %}{% if picks.length %}
+    <p class="picks"><strong>{{ picks[0].badge }} {{ picks[0].distinction }}</strong>
+    {% for i in picks %}<a href="#entry-{{ i.kind }}-{{ i.id }}">{{ i.title | escape }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}{% endfor %}
+  <h2>Year by year</h2>
+  {% for g in library.years %}{% if g.kind == group.kind %}
+    <a class="bar" href="{{ g.path }}">{{ g.year }} <meter min="0" max="{{ library.shelves[0 if group.kind == 'books' else 1].count }}" value="{{ g.items.length }}">{{ g.items.length }}</meter> {{ g.items.length }}</a>
+  {% endif %}{% endfor %}
+  <h2>All {{ group.items.length }} reviews</h2>
+  {% for i in group.items %}{{ entry(i) }}{% endfor %}
+</div>

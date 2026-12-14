@@ -1,0 +1,12 @@
+---
+permalink: /feed.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
+<title>Drew Coffman — Reviews</title><link>{{ site }}/</link>
+<atom:link href="{{ site }}/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Books, movies and essays</description>
+{% for i in library.reviews %}<item><title>{{ i.title | escape }}</title><category>{{ i.kind }}</category>
+<link>{{ site }}{{ i.path }}</link><guid>{{ site }}{{ i.path }}</guid>
+<description>{{ i.review | prose | escape }}</description></item>
+{% endfor %}</channel></rss>

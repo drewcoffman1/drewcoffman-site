@@ -2,13 +2,16 @@
   "name": "drew-site",
   "version": "1.0.0",
   "scripts": {
-    "build": "npx @11ty/eleventy",
-    "serve": "npx @11ty/eleventy --serve",
-    "posters": "node scripts/backfill-movie-posters.mjs --write --verify",
+    "build": "eleventy",
+    "serve": "eleventy --serve",
+    "posters": "node scripts/backfill-movie-posters.mjs --write --verify && node scripts/posters.cjs",
     "books:covers": "node scripts/optimize-book-covers.mjs --write --verify",
-    "books:localize": "node scripts/localize-book-covers.mjs --write --verify"
+    "books:localize": "node scripts/localize-book-covers.mjs --write --verify",
+    "check:links": "node scripts/links.cjs"
   },
   "devDependencies": {
-    "@11ty/eleventy": "^2.0.1"
+    "@11ty/eleventy": "^3.1.8",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "sharp": "^0.35.6"
   }
 }

@@ -1,0 +1,17 @@
+{% macro entry(i, detail=false) %}
+<article class="entry" id="entry-{{ i.kind }}-{{ i.id }}" data-badge="{{ i.badge or '' }}">
+  {% if i.image %}
+    <a class="cover" href="{{ i.path }}" aria-label="{{ i.title | escape }}{% if i.distinction %}, {{ i.distinction }}{% endif %}">
+      <img src="{{ i.image | asset }}" alt="" width="320" height="480" {% if not detail %}loading="lazy"{% endif %}>
+      {% if i.badge %}<span aria-hidden="true">{{ i.badge }}</span>{% endif %}
+    </a>
+  {% endif %}
+  <div class="copy">
+    {% if detail %}<h1>{{ i.title | escape }}</h1>
+    {% else %}<h3><a href="{{ i.path }}">{{ i.title | escape }}</a></h3>{% endif %}
+    <div class="meta">{{ i.credit | escape }}{% if i.source %} · <a href="{{ i.url | escape }}" target="_blank" rel="noopener">Read on {{ i.source | escape }} ↗</a>{% endif %}{% if i.completed %} · {{ i.completed }}{% endif %}{% if i.badge %} {{ i.badge }} {{ i.distinction }}{% endif %}</div>
+    {{ i.review | prose | safe }}
+    <a class="share" href="{{ i.path }}">Permalink</a>
+  </div>
+</article>
+{% endmacro %}

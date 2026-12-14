@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  {% set heading = item.title or title %}
+  {% if group %}{% set heading = group.year + " in " + group.kind %}{% endif %}
+  {% set desc = item.excerpt or "Writing, reading and watching by Drew Coffman." %}
+  {% if group %}{% set desc = group.items.length + " " + group.kind + " from " + group.year + " with reviews and favorites by Drew Coffman." %}{% endif %}
+  {% set card = site + page.url + "share.jpg" %}
+  <title>{{ heading | escape }}{% if page.url != '/' %} · Drew Coffman{% endif %}</title>
+  <link rel="canonical" href="{{ site }}{{ page.url }}">
+  <meta name="description" content="{{ desc | escape }}">
+  <meta property="og:type" content="{{ 'article' if item else 'website' }}">
+  <meta property="og:title" content="{{ heading | escape }}{% if page.url != '/' %} · Drew Coffman{% endif %}">
+  <meta property="og:url" content="{{ site }}{{ page.url }}">
+  <meta property="og:description" content="{{ desc | escape }}">
+  <meta property="og:image" content="{{ card }}">
+  <meta property="og:image:alt" content="{{ heading | escape }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Drew Coffman’s reviews">
+  <link rel="icon" href="/images/favicon.ico">
+  <link rel="stylesheet" href="/styles.css">
+  <script>try { if(localStorage.getItem('theme')==='dark') document.documentElement.classList.add('dark-mode') } catch {}</script>
+  <script defer src="/shelf.js"></script>
+</head>
+<body id="top">
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <a class="site-title" href="/">Drew Coffman</a>
+        <nav><a href="/#about">About</a><a href="/#writing">Writing</a><a href="/#shelf">Shelf</a></nav>
+      </div>
+      <button class="theme-toggle" aria-label="Toggle dark mode" hidden>☀</button>
+    </header>
+    <main>{{ content | safe }}</main>
+    <footer>thx for reading <a href="/feed.xml">RSS</a> <a href="https://x.com/drewcoffman" target="_blank">Twitter/X</a> <a href="#top">↑ Top</a></footer>
+  </div>
+</body>
+</html>
