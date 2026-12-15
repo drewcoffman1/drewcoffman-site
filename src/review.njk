@@ -12,4 +12,19 @@ permalink: "{{ item.path }}"
     {% if item.season != "all" %}<a href="/{{ item.kind }}/{{ item.season }}/#entry-{{ item.kind }}-{{ item.id }}">{{ item.season }} in {{ item.kind }} →</a>{% endif %}
   </div>
   {{ entry(item,true) }}
+  <details class="exports" hidden data-kind="{{ item.kind }}" data-credit="{{ item.credit | escape }}" data-slug="{{ item.id }}">
+    <summary>Download review cards ↓</summary>
+    <p>4:5 PNGs for X. Trim the text here for a shorter excerpt. The published review stays the same.</p>
+    <textarea aria-label="Card text" rows="5">{{ item.review | escape }}</textarea>
+    <select aria-label="Number of cards">
+      <option value="">Auto</option>
+      <option value="1">1 card</option>
+      <option value="2">2 cards</option>
+      <option value="3">3 cards</option>
+    </select>
+    <button type="button">Reset text</button>
+    <output aria-live="polite"></output>
+    <div class="previews"></div>
+  </details>
+  <script defer src="/cards.js"></script>
 </div>

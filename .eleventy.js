@@ -15,6 +15,7 @@ module.exports = function (config) {
   config.addPassthroughCopy('src/images/favicon.ico')
   config.addPassthroughCopy('src/styles.css')
   config.addPassthroughCopy('src/shelf.js')
+  config.addPassthroughCopy('src/cards.js')
   config.addWatchTarget('src/data/')
   config.on('eleventy.after', async ({ dir, results }) => {
     const home = results.find((page) => page.url === '/')
