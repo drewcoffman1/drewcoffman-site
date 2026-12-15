@@ -570,25 +570,13 @@ meter::-webkit-meter-optimum-value {
   padding: 14px 0;
   border-top: 1px dashed;
 }
-.exports textarea {
+.previews img {
   width: 100%;
-  margin: 12px 0;
-  padding: 12px;
-  background: var(--paper);
-  color: var(--text);
-  border: 1px solid var(--ink);
-  line-height: 1.5;
-  font-family: inherit;
-  font-size: 16px;
+  max-width: 400px;
+  display: block;
+  border: 1px solid;
+  margin-bottom: 6px;
 }
-.exports output { margin-left: 12px }
-.previews {
-  display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr));
-  margin-top: 16px;
-}
-.previews img { width: 100%; max-width: 400px; display: block; border: 1px solid; margin-bottom: 6px }
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
