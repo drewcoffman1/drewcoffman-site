@@ -31,56 +31,61 @@ function draw(text) {
   ctx.fillStyle = '#f5f5f0'
   ctx.fillRect(0, 0, 1200, 1500)
   ctx.fillStyle = green
-  const width = photo ? 900 : 1080
-  if (photo) ctx.drawImage(photo, 1012, 40, 128, 192)
-  ctx.font = '700 30px ' + mono
-  ctx.fillText(
-    '// ' +
-      { books: 'BOOKSHELF', movies: 'MOVIE SHELF', essays: 'ESSAYS' }[
-        panel.dataset.kind
-      ] +
-      ' //',
-    60,
-    69,
-  )
-  let titleSize = 76
-  let title
-  do {
-    ctx.font = '700 ' + titleSize + 'px ' + mono
-    title = lines(heading, width)
-    if (title.length * titleSize <= 108) break
-    titleSize -= 2
-  } while (titleSize > 16)
-  title.forEach((row, i) =>
-    ctx.fillText(
-      row,
-      58,
-      148 + (i - (title.length - 1) / 2) * titleSize,
-      width,
-    ),
-  )
-  ctx.font = '38px ' + mono
-  ctx.fillText(panel.dataset.credit, 60, 226, width)
-  ctx.fillRect(60, 266, 1080, 3)
-  ctx.fillRect(60, 1395, 1080, 3)
-  ctx.font = '700 32px ' + mono
-  ctx.fillText('drewcoffman.com', 60, 1460)
+  const left = photo ? 254 : 70
+  const width = 1130 - left
+  if (photo) {
+    ctx.save()
+    ctx.shadowColor = 'rgba(30,42,25,0.24)'
+    ctx.shadowBlur = 14
+    ctx.shadowOffsetY = 6
+    ctx.drawImage(photo, 70, 56, 146, 219)
+    ctx.restore()
+  }
+
+  const label = { books: 'BOOKSHELF', movies: 'MOVIE SHELF', essays: 'ESSAYS' }[
+    panel.dataset.kind
+  ]
   const badge = document.querySelector('.cover span')?.textContent
-  ctx.textAlign = 'right'
-  ctx.fillText('DREW COFFMAN', 1140, 1460)
-  if (badge) ctx.fillText(badge, 610, 1460)
-  ctx.textAlign = 'left'
+  ctx.font = '700 27px ' + mono
+  ctx.letterSpacing = '2px'
+  ctx.fillText('// ' + label + ' //', left, 88)
+  if (badge) {
+    ctx.textAlign = 'right'
+    ctx.font = '38px ' + serif
+    ctx.fillText(badge, 1130, 91)
+    ctx.textAlign = 'left'
+  }
+
+  ctx.letterSpacing = '-2px'
+  for (let size = 88; size >= 10; size -= 2) {
+    ctx.font = 'bold ' + size + 'px ' + serif
+    const title = lines(heading, width)
+    if (title.length * size > 122) continue
+    title.forEach((row, i) =>
+      ctx.fillText(
+        row,
+        left - 3,
+        164 + size * 0.28 + (i - (title.length - 1) / 2) * size,
+        width,
+      ),
+    )
+    break
+  }
+  ctx.letterSpacing = '0px'
+  ctx.font = '36px ' + mono
+  ctx.fillText(panel.dataset.credit, left, 265, width)
+  ctx.fillRect(70, 315, 1060, 2)
   ctx.fillStyle = '#203423'
   // Fit the whole review, allowing a half-line between paragraphs.
   for (let size = 60; size >= 1; size -= 0.5) {
     ctx.font = size + 'px ' + serif
-    const rows = lines(text, 1080)
+    const rows = lines(text, 1060)
     const height = rows.reduce((n, row) => n + (row ? 1 : 0.55), 0)
-    const step = Math.min(size * 1.39, 1070 / height)
+    const step = Math.min(size * 1.39, 1094 / height)
     if (step < size * 1.23) continue
-    let y = 308 + size * 0.76
+    let y = 356 + size * 0.76
     for (const row of rows) {
-      if (row) ctx.fillText(row, 60, y, 1080)
+      if (row) ctx.fillText(row, 70, y, 1060)
       y += row ? step : step * 0.55
     }
     return
