@@ -1051,6 +1051,22 @@
   ],
   "2026": [
     {
+      "title": "Artificial Intimacy",
+      "author": "Sherry Turkle",
+      "isbn": "9780316573962",
+      "badge": null,
+      "review": "I have a lot of respect for Sherry Turkle, but wow did I spend a lot of this book arguing with her in my head. Her concern is that AI companions will gradually displace our relationships with actual people, an anxiety that reminds me of the early internet discourse about whether online friendships could ever substitute for the experience of being with others IRL. Of course there are tradeoffs! But what an impoverished world we’d inhabit if we’d taken that argument to its logical conclusion and decided to stay offline.\n\nThe strangest and most revealing chapter concerns Turkle’s attempt to recreate her late mother using AI. It’s a deeply personal experiment, and one that involves asking the chatbot questions that no amount of computing power could possibly answer. I found myself wondering whether Turkle’s relationship with AI is fundamentally different from my own. I’ve always understood these systems as extensions of my own agency, something closer to a search engine than another person. Turkle seems particularly interested in the people who approach them as independent beings, seeking genuine companionship. Those people certainly exist, but I wonder how representative they really are.\n\nTurkle is an important observer of our technological lives, and the dangers she’s concerned about deserve our attention. I just wish she were more interested in the possibility that these technologies might make our lives richer, too.",
+      "cover": "images/book-covers/remote/artificial-intimacy-9780316573962.jpg"
+    },
+    {
+      "title": "Super Nintendo",
+      "author": "Keza MacDonald",
+      "isbn": "9780593802687",
+      "badge": "❤",
+      "review": "Most companies become less interesting as they get bigger. Nintendo has somehow managed to remain wonderfully strange. This affectionate history of the company makes a compelling case that its greatest achievement may not be Mario or Zelda, but instead building an institution where creativity can survive generations of corporate leadership, changing technology, and the occasional spectacular commercial failure.\n\nWhat I particularly enjoyed was getting a better sense of how Nintendo actually works. For more than a century, the company has survived by repeatedly reinventing what it means to play, often while making decisions that seem completely irrational by the standards of the rest of the technology industry. In an industry increasingly obsessed with graphical fidelity, monetization, and enormous production budgets, Nintendo has maintained an almost stubborn conviction that a good idea is worth more than any of those things.",
+      "cover": "images/book-covers/remote/super-nintendo-9780593802687.jpg"
+    },
+    {
       "title": "The AGI Chronicles",
       "author": "Kevin Roose",
       "isbn": "9780374618759",
