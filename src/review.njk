@@ -12,6 +12,10 @@ permalink: "{{ item.path }}"
     {% if item.season != "all" %}<a href="/{{ item.kind }}/{{ item.season }}/#entry-{{ item.kind }}-{{ item.id }}">{{ item.season }} in {{ item.kind }} →</a>{% endif %}
   </div>
   {{ entry(item,true) }}
+  <nav class="turn" aria-label="Browse reviews">
+    {% if item.previous %}<a rel="prev" href="{{ item.previous }}">← Previous</a>{% endif %}
+    {% if item.next %}<a rel="next" href="{{ item.next }}">Next →</a>{% endif %}
+  </nav>
   <details class="exports" hidden data-kind="{{ item.kind }}" data-credit="{{ item.credit | escape }}" data-slug="{{ item.id }}">
     <summary>Download review card ↓</summary>
     <div class="previews" aria-live="polite"></div>

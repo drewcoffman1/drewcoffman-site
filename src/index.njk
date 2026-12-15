@@ -37,6 +37,7 @@ title: Drew Coffman
         <h2 class="section-title">Writing</h2>
         <ul class="writing-list">
           {% set latest = library.shelves[0].groups[0] %}
+          <li><a href="/year/{{ library.spreads[0].year }}/">{{ library.spreads[0].year }} in books &amp; movies</a><div class="source">Year in review</div></li>
           <li><a href="{{ latest.path }}">My {{ latest.year }} in books</a><div class="source">Reading journal · {{ latest.items.length }} books</div></li>
           {%- for item in writing %}
           <li>
@@ -70,6 +71,8 @@ title: Drew Coffman
         <output>{{ s.count }} {{ s.kind }}</output>
       </div>
     </div>
+    <div class="shelf-layout">
+    <div class="shelf-items">
     {% for g in s.groups %}
     <section data-year="{{ g.year }}">
       {% if g.year != 'all' %}<h3 class="year">{{ g.year }} <a href="{{ g.path }}">{{ g.year }} in {{ s.kind }} →</a></h3>{% endif %}
@@ -79,6 +82,9 @@ title: Drew Coffman
     </section>
     {% endfor %}
     <p class="empty" hidden>No matches. <button>Clear filters</button></p>
+    </div>
+    {% if s.kind != 'essays' %}<aside class="reader" aria-label="Selected review" tabindex="0" aria-live="polite" hidden></aside>{% endif %}
+    </div>
   </section>
   {% endfor %}
 </section>

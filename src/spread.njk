@@ -1,0 +1,28 @@
+---
+layout: base.njk
+pagination:
+  data: library.spreads
+  size: 1
+  alias: spread
+permalink: "/year/{{ spread.year }}/"
+---
+<div class="spread">
+  <nav aria-label="Year">{% for s in library.spreads %}<a href="/year/{{ s.year }}/" {% if s.year == spread.year %}aria-current="page"{% endif %}>{{ s.year }}</a>{% endfor %}</nav>
+  <h1>{{ spread.year }} in books &amp; movies</h1>
+  <div class="leaves">
+    {% for g in spread.groups %}
+    <section>
+      <h2><a href="{{ g.path }}">{{ g.kind | capitalize }} →</a> <small>{{ g.items.length }} {{ 'read' if g.kind == 'books' else 'watched' }}</small></h2>
+      <p>★ {{ g.stars.length }} {{ g.top }} · ❤ {{ g.hearts.length }} Liked</p>
+      <div class="tiles">
+      {% for i in g.items | reverse %}
+        <a class="cover" href="{{ i.path }}" aria-label="{{ i.title | escape }} {{ i.distinction }}">
+          <img src="{{ i.image | asset }}" alt="" width="160" height="240" loading="lazy">
+          {% if i.badge %}<span>{{ i.badge }}</span>{% endif %}
+        </a>
+      {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</div>

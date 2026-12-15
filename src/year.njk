@@ -8,7 +8,8 @@ permalink: "{{ group.path }}"
 ---
 {% from "entry.njk" import entry %}
 <div class="annual">
-  <a href="/#{{ group.kind }}">← {{ group.label }}</a>
+  <div class="actions"><a href="/#{{ group.kind }}">← {{ group.label }}</a>
+    <a href="/year/{{ group.year }}/">Books &amp; movies →</a></div>
   <h1>{{ group.year }} in {{ group.kind }}</h1>
   <p class="summary">{{ group.items.length }} {{ group.kind }}　 ★ {{ group.stars.length }} {{ group.top }}　 ❤ {{ group.hearts.length }} Liked</p>
   <div class="mosaic">

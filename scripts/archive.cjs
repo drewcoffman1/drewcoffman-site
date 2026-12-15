@@ -117,6 +117,27 @@ function archive() {
     for (const m of (i.html || '').matchAll(/href="([^"]+)"/g))
       external.add(m[1])
   }
-  return { reviews, years, shelves, external: [...external].map(url), site }
+  for (const shelf of shelves) {
+    const entries = shelf.groups.flatMap((g) => g.items)
+    entries.forEach((item, index) => {
+      item.previous = entries[index - 1]?.path
+      item.next = entries[index + 1]?.path
+    })
+  }
+  const spreads = [...new Set(years.map((g) => g.year))]
+    .sort()
+    .reverse()
+    .map((year) => ({
+      year,
+      groups: years.filter((g) => g.year === year),
+    }))
+  return {
+    reviews,
+    years,
+    spreads,
+    shelves,
+    external: [...external].map(url),
+    site,
+  }
 }
 module.exports = { archive, escape, prose, site }

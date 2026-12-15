@@ -8,6 +8,10 @@
   {% set desc = item.excerpt or "Writing, reading and watching by Drew Coffman." %}
   {% if group %}{% set desc = group.items.length + " " + group.kind + " from " + group.year + " with reviews and favorites by Drew Coffman." %}{% endif %}
   {% set card = site + page.url + "share.jpg" %}
+  {% if spread %}
+    {% set heading = spread.year + " in books & movies" %}
+    {% set card = site + spread.groups[0].path + "share.jpg" %}
+  {% endif %}
   <title>{{ heading | escape }}{% if page.url != '/' %} · Drew Coffman{% endif %}</title>
   <link rel="canonical" href="{{ site }}{{ page.url }}">
   <meta name="description" content="{{ desc | escape }}">
