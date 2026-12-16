@@ -1,0 +1,87 @@
+---
+permalink: /bookstore/2026/
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#21140e">
+  <title>Coffman’s Books · 2026</title>
+  <meta name="description" content="Step inside a snowy Denver bookshop and browse Drew Coffman’s 2026 reading shelf.">
+  <link rel="canonical" href="{{ site }}{{ page.url }}">
+  <meta property="og:title" content="Coffman’s Books · 2026">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site }}{{ page.url }}">
+  <meta property="og:description" content="Step inside a snowy Denver bookshop and browse Drew Coffman’s 2026 reading shelf.">
+  <meta property="og:image" content="{{ site }}/store/preview.jpg">
+  <meta property="og:image:alt" content="Drew’s 2026 books on wooden shelves between a snowy window and the checkout desk.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/images/favicon.ico">
+  <link rel="stylesheet" href="/store/shop.css">
+  <script type="importmap">{"imports":{"three":"/store/vendor/build/three.module.min.js","three/addons/":"/store/vendor/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="shop">
+  <section id="room" aria-label="Coffman’s Books, 2026">
+    <canvas id="scene" aria-label="Bookstore. Select a book or use the catalog below."></canvas>
+    <div id="loading"><span>✧</span> Opening the shop…</div>
+    <nav class="corners">
+      <a href="/books/2026/">← Exit</a>
+      <button id="sound" aria-pressed="false" hidden>Sound off</button>
+    </nav>
+    <div id="hint">Choose a book to read its review</div>
+  </section>
+  <nav id="console" aria-label="Bookstore navigation">
+    <button id="catalog" aria-haspopup="dialog"><span class="icon">▥</span> Catalog</button>
+    <div id="route">
+      <button id="left" aria-label="Previous view">◀</button>
+      <button id="place" title="Return to the main floor" aria-live="polite">Main floor</button>
+      <button id="right" aria-label="Next view">▶</button>
+    </div>
+    <button id="pick"><span class="icon">✦</span> Surprise me</button>
+  </nav>
+</main>
+<dialog id="drawer" aria-label="Card catalog">
+  <form method="dialog"><button aria-label="Close catalog" class="close">×</button></form>
+  <small>Coffman’s Books &nbsp; ⁕ &nbsp; 2026</small>
+  <h1>Card catalog</h1>
+  <div id="filters">
+    <button data-filter="" aria-pressed="true">All books</button>
+    <button data-filter="★" aria-pressed="false">★ Life-Changing</button>
+    <button data-filter="❤" aria-pressed="false">♥ Liked</button>
+  </div>
+  <div id="titles">
+  {% for g in library.years %}{% if g.kind == 'books' and g.year == '2026' %}
+    {% for i in g.items %}
+    <a href="{{ i.path }}" data-badge="{{ i.badge or '' }}">
+      <img width="44" height="66" src="{{ i.image | asset }}" alt="">
+      <span><b>{{ i.title | escape }}</b><i>{{ i.author | escape }}</i></span>
+      <strong>{{ i.badge or '' }}</strong>
+      <template>{{ i.review | prose | safe }}</template>
+    </a>
+    {% endfor %}
+  {% endif %}{% endfor %}
+  </div>
+</dialog>
+<dialog id="review" aria-labelledby="title">
+  <form method="dialog"><button aria-label="Return to the shop" class="close">×</button></form>
+  <div id="binding">
+    <div id="jacket"><img alt=""><small></small></div>
+    <article tabindex="0">
+      <small id="number"></small>
+      <h1 id="title"></h1>
+      <i id="author"></i>
+      <small id="rating"></small>
+      <div id="prose"></div>
+      <a id="full">Review &amp; share card ↗</a>
+    </article>
+  </div>
+  <div class="turn">
+    <button id="prev">← Previous</button><button id="back">Reshelve</button><button id="next">Next →</button>
+  </div>
+</dialog>
+<noscript><a style="position:fixed;top:40%;left:10%;color:white" href="/books/2026/">Read the 2026 book reviews →</a></noscript>
+<script type="module" src="/store/shop.js"></script>
+</body>
+</html>

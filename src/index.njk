@@ -37,6 +37,7 @@ title: Drew Coffman
         <h2 class="section-title">Writing</h2>
         <ul class="writing-list">
           {% set latest = library.shelves[0].groups[0] %}
+          <li><a href="/bookstore/2026/">Visit the 2026 bookstore →</a><div class="source">Interactive · Year in books</div></li>
           <li><a href="/year/{{ library.spreads[0].year }}/">{{ library.spreads[0].year }} in books &amp; movies</a><div class="source">Year in review</div></li>
           <li><a href="{{ latest.path }}">My {{ latest.year }} in books</a><div class="source">Reading journal · {{ latest.items.length }} books</div></li>
           {%- for item in writing %}

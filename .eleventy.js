@@ -16,6 +16,16 @@ module.exports = function (config) {
   config.addPassthroughCopy('src/styles.css')
   config.addPassthroughCopy('src/shelf.js')
   config.addPassthroughCopy('src/cards.js')
+  config.addPassthroughCopy('src/store')
+  const three = 'node_modules/three/'
+  for (const file of [
+    'build/three.core.min.js',
+    'build/three.module.min.js',
+    'examples/jsm/utils/BufferGeometryUtils.js',
+    'examples/jsm/geometries/RoundedBoxGeometry.js',
+    'LICENSE',
+  ])
+    config.addPassthroughCopy({ [three + file]: 'store/vendor/' + file })
   config.addWatchTarget('src/data/')
   config.on('eleventy.after', async ({ dir, results }) => {
     const home = results.find((page) => page.url === '/')
