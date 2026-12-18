@@ -6,12 +6,7 @@ export function newsstand() {
   const stand = new T.Group()
   stand.name = 'Magazine island'
   // Individually mapped covers on both sides of the magazine island.
-  const columns = [
-    [0, 105, 195, 291, 381, 472, 562, 650],
-    [0, 103, 195, 291, 381, 472, 560, 650],
-    [0, 102, 195, 290, 381, 469, 558, 650],
-  ]
-  const lines = [0, 144, 277, 382]
+  const columns = 7, rows = 3
   const print = photo('issues')
   const oak = timber('#b98f75')
   const inset = new T.MeshLambertMaterial({ color: '#46261a' })
@@ -61,7 +56,7 @@ export function newsstand() {
     for (const x of [-0.363, 0.363]) {
       box(brass, x, 1.26, 0.014, 0.018, 0.105, 0.018)
     }
-    for (let row = 0; row < 3; row++) {
+    for (let row = 0; row < rows; row++) {
       const y = 0.289 + row * 0.296
       const z = 0.339 - row * 0.118
       box(inset, 0, y + 0.144, z - 0.048, 1.74, 0.33, 0.022, -0.26)
@@ -69,19 +64,18 @@ export function newsstand() {
       box(oak, 0, y, z, 1.758, 0.033, 0.116)
       box(oak, 0, y + 0.024, z + 0.054, 1.776, 0.061, 0.023)
       box(brass, 0, y + 0.047, z + 0.067, 1.757, 0.005, 0.004)
-      for (let j = 0; j < 7; j++) {
-        const i = (row * 7 + j + (side < 0 ? 10 : 0)) % 21
+      for (let j = 0; j < columns; j++) {
+        const i = ((rows - 1 - row) * columns + j + (side < 0 ? 10 : 0)) % (rows * columns)
         const x = (j - 3) * 0.245
         const h = 0.312 + 0.004 * ((i * 7) % 6)
         const w = 0.226 + 0.004 * (i % 4)
         const issue = new T.PlaneGeometry(w, h)
         const uv = issue.attributes.uv
         for (let n = 0; n < uv.count; n++) {
-          const r = Math.floor(i / 7), col = i % 7
-          const left = columns[r][col] + 1, right = columns[r][col + 1] - 1
-          const top = lines[r] + 1, bottom = lines[r + 1] - 1
-          uv.setXY(n, (left + uv.getX(n) * (right - left)) / 650,
-            1 - (bottom - uv.getY(n) * (bottom - top)) / 382)
+          // Inset each face by two pixels to keep adjacent jackets out of the edges.
+          const u = (2 + 284 * uv.getX(n)) / 288
+          const v = (2 + 388 * uv.getY(n)) / 392
+          uv.setXY(n, (i % columns + u) / columns, 1 - (Math.floor(i / columns) + 1 - v) / rows)
         }
         box(edge, x, y + 0.17, z - 0.018, w, h, 0.029, -0.26)
         place(paper, issue.rotateX(-0.26), x, y + 0.174, z - 0.003)
