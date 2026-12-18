@@ -1,4 +1,4 @@
-import { followNarration, ring, turnPage, walk } from './sound.js'
+import { ring, turnPage, walk } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
 const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
@@ -29,7 +29,6 @@ function show(i, animate = false) {
   $('jacket').lastElementChild.textContent = rating
   $('rating').textContent = rating
   $('prose').replaceChildren(b.review.cloneNode(true))
-  followNarration($('prose').querySelector('review-audio')?.audio)
   const reveal = () => {
     if (!review.open) review.showModal()
     $('binding').scrollTop = 0
@@ -62,7 +61,6 @@ $('prev').onclick = () => show(active - 1)
 $('next').onclick = () => show(active + 1)
 $('back').onclick = () => review.close()
 review.onclose = () => {
-  followNarration(null)
   $('prose').replaceChildren()
   turnPage()
   shop?.putBack()

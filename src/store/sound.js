@@ -1,6 +1,5 @@
 // All sound here belongs to the bookstore. The archive can play narration alone.
-let audio, room, paper
-let voice
+let audio, paper
 
 // Autoplay policies differ. Try on arrival, then retry synchronously inside
 // the first permitted interaction (touch can require pointerup or click).
@@ -16,21 +15,6 @@ async function sample(name) {
   const response = await fetch('/store/' + name + '.mp3')
   if (!response.ok) throw new Error('Could not load ' + name)
   return audio.decodeAudioData(await response.arrayBuffer())
-}
-
-function mix() {
-  if (!room) return
-  const speaking = voice && !voice.paused && !voice.ended && !voice.error
-  room.gain.setTargetAtTime(speaking ? 0.032 : 0.15, audio.currentTime, speaking ? 0.06 : 0.4)
-}
-
-export function followNarration(next) {
-  for (const event of ['play', 'pause', 'ended', 'error']) {
-    voice?.removeEventListener(event, mix)
-    next?.addEventListener(event, mix)
-  }
-  voice = next
-  mix()
 }
 
 // Public-domain field recordings, filtered and layered for the back of the shop:
@@ -60,10 +44,10 @@ function openShop() {
     murmur.loop = true
     murmur.loopStart = 1
     murmur.loopEnd = 41
-    room = audio.createGain()
+    const room = audio.createGain()
     room.gain.value = 0
     murmur.connect(room).connect(audio.destination)
-    mix()
+    room.gain.setTargetAtTime(0.15, audio.currentTime, 0.4)
     murmur.start(0, 1)
   }).catch(console.warn)
 }
