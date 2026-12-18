@@ -189,7 +189,8 @@ async function init() {
   const aim = () => target.set(0, 0, -5)
     .applyEuler(head.set(gaze.y, -straight - gaze.x, 0))
     .add(room.eyes)
-  const narrow = () => cam.aspect < 0.74
+  // Short portrait windows fit four rows without shrinking the covers to eight across.
+  const shelfColumns = () => cam.aspect < 0.57 ? 4 : cam.aspect < 0.96 ? 6 : 8
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
@@ -220,12 +221,16 @@ async function init() {
       return { pos: room.eyes, look: aim().clone(), fov }
     }
     let [x, y, z, u, v, w, fov] = locations[view]
-    if (view === 1 && narrow()) {
+    if (view === 1 && shelfColumns() === 4) {
       y = v = 2.05
       // Leave room for the top controls on short screens and below a safe area.
       const margin = document.querySelector('.corners').offsetTop + 48
       const halfHeight = 2.02 / Math.max(0.66, 1 - 2 * margin / canvas.clientHeight)
       fov = 2 * Math.atan(Math.max(2.44, halfHeight, 1.09 / ratio) / 4.39) * 180 / Math.PI
+    } else if (view === 1 && shelfColumns() === 6) {
+      y = v = 1.8
+      const halfHeight = Math.max(2.06, 1.43 / ratio)
+      fov = 2 * Math.atan(halfHeight / 4.39) * 180 / Math.PI
     } else if (view === 1 && ratio < 1.25)
       fov = Math.max(46, (2 * Math.atan(2 / (4.39 * ratio)) * 180) / Math.PI)
     return { pos: new T.Vector3(x, y, z), look: new T.Vector3(u, v, w), fov }
@@ -234,10 +239,10 @@ async function init() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
     needsRender = true
-    renderer.setPixelRatio(Math.min(1.8, devicePixelRatio))
+    renderer.setPixelRatio(Math.min(w <= 500 ? 2.5 : 1.8, devicePixelRatio))
     renderer.setSize(w, h, false)
     cam.aspect = w / h
-    room.arrange(narrow())
+    room.arrange(shelfColumns())
     if (transition) {
       transition.end = layout()
       cam.updateProjectionMatrix()

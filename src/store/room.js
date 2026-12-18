@@ -168,7 +168,7 @@ export function furnish(scene, books) {
   displayPlant.scale.setScalar(0.61)
   light(-1.09, 2.94, 1.99, 1.12, 2.92, '#ffe8bb')
   light(1.12, 2.81, 1.97, 1.32, 2.68, '#ffeac8')
-  // Reuse the jackets, shelf cards and click targets across both arrangements.
+  // Reuse the jackets, shelf cards and click targets across shelf arrangements.
   const copies = books.map((book, i) => {
     const vol = add(new T.Group(), 0, 0, 0)
     const image = loader.load(book.img.src)
@@ -188,20 +188,20 @@ export function furnish(scene, books) {
     }
     return { vol, cover, tag, size: 0.902 + rand() * 0.105 }
   })
-  function bookcase(compact) {
+  function bookcase(columns) {
     const group = new T.Group()
     scene.add(group)
     const { box, finishBoxes } = woodwork(group, boxGeo)
-    const columns = compact ? 4 : 8
+    const compact = columns === 4
     const rows = Math.max(1, Math.ceil(books.length / columns))
     const span = columns * 0.43
-    const height = compact ? 3.24 : 1.86
+    const height = compact ? 3.24 : columns === 6 ? 2.48 : 1.86
     const step = height / rows
     const top = 0.25 + height
     box(0, top / 2, z - 0.28, span + 0.05, top, 0.066, dark)
     box(0, 0.116, z - 0.09, span - 0.08, 0.228, 0.41, dark)
     box(0, 0.178, z + 0.126, span - 0.01, 0.098, 0.035, casewood)
-    for (const x of compact ? [-0.86, 0.86] : [-1.72, 0, 1.72]) {
+    for (const x of columns === 8 ? [-1.72, 0, 1.72] : [-span / 2, span / 2]) {
       box(x, top - (height + 0.08) / 2, z - 0.058, 0.057, height + 0.08, 0.497, stile)
       box(x, top - (height + 0.08) / 2, z + 0.194, 0.062, height + 0.08, 0.009, casewood)
     }
@@ -243,14 +243,15 @@ export function furnish(scene, books) {
     finishBoxes()
     return { group, placements }
   }
-  const wide = bookcase(false), tall = bookcase(true)
+  const cases = new Map([[8, bookcase(8)], [4, bookcase(4)]])
   let current
-  function arrange(compact) {
-    const layout = compact ? tall : wide
+  function arrange(columns) {
+    if (!cases.has(columns)) cases.set(columns, bookcase(columns))
+    const layout = cases.get(columns)
     if (layout === current) return
     current = layout
-    tall.group.visible = compact
-    wide.group.visible = displayPlant.visible = !compact
+    for (const item of cases.values()) item.group.visible = item === layout
+    displayPlant.visible = columns === 8
     copies.forEach(({ vol, cover, tag }, i) => {
       const { x, y, width } = layout.placements[i]
       cover.scale.set(width, width * 1.5, 0.073)

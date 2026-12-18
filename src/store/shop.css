@@ -299,8 +299,13 @@ article i {
   font-style: italic;
 }
 @media (max-width: 680px) {
+  .corners {
+    top: max(7px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+  }
+  .corners > a { padding: 0 10px; }
   #console {
-    padding: 10px 7px max(10px, env(safe-area-inset-bottom));
+    padding: 5px 7px max(5px, env(safe-area-inset-bottom));
     gap: 5px;
   }
   #console > button {
@@ -323,7 +328,8 @@ article i {
     display: none;
   }
   #hint {
-    font-size: 16px;
+    bottom: 3px;
+    font-size: 15px;
   }
   #drawer {
     padding: 18px 12px;
