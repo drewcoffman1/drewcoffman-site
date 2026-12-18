@@ -1,3 +1,5 @@
+import { followNarration, ring, turnPage, walk } from './sound.js'
+
 const $ = (id) => document.getElementById(id)
 const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
   a,
@@ -13,54 +15,12 @@ const review = $('review'),
   terminal = $('terminal')
 let active = -1,
   shop = null
-let audio
-// Brief, non-musical paper and footstep sounds. Silent until enabled.
-function noise(walk = false) {
-  if (!audio || $('sound').getAttribute('aria-pressed') !== 'true') return
-  const length = walk ? 0.21 : 0.37
-  const buffer = audio.createBuffer(
-    1,
-    Math.floor(length * audio.sampleRate),
-    audio.sampleRate,
-  )
-  const channel = buffer.getChannelData(0)
-  for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1
-  for (let n = 0; n < (walk ? 2 : 1); n++) {
-    const start = audio.currentTime + n * 0.34
-    const source = audio.createBufferSource(),
-      filter = audio.createBiquadFilter(),
-      gain = audio.createGain()
-    source.buffer = buffer
-    filter.type = walk ? 'lowpass' : 'bandpass'
-    filter.frequency.setValueAtTime(walk ? 300 : 950, start)
-    filter.frequency.exponentialRampToValueAtTime(
-      walk ? 90 : 4200,
-      start + length,
-    )
-    gain.gain.setValueAtTime(0, start)
-    gain.gain.linearRampToValueAtTime(
-      walk ? 0.46 : 0.075,
-      start + (walk ? 0.026 : 0.1),
-    )
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
-    source.connect(filter).connect(gain).connect(audio.destination)
-    source.start(start)
-  }
-}
-$('sound').onclick = () => {
-  audio ??= new AudioContext()
-  audio.resume()
-  const on = $('sound').getAttribute('aria-pressed') !== 'true'
-  $('sound').setAttribute('aria-pressed', on)
-  $('sound').textContent = on ? 'Steps & pages on' : 'Steps & pages off'
-  noise()
-}
 function show(i, animate = false) {
   if (drawer.open) drawer.close()
   if (terminal.open) terminal.close()
   active = (i + books.length) % books.length
   const b = books[active]
-  noise()
+  turnPage()
   $('title').textContent = b.title
   $('author').textContent = b.author
   $('number').textContent = 'Book ' + (active + 1) + ' of ' + books.length
@@ -69,6 +29,7 @@ function show(i, animate = false) {
   $('jacket').lastElementChild.textContent = rating
   $('rating').textContent = rating
   $('prose').replaceChildren(b.review.cloneNode(true))
+  followNarration($('prose').querySelector('review-audio')?.audio)
   const reveal = () => {
     if (!review.open) review.showModal()
     $('binding').scrollTop = 0
@@ -93,7 +54,7 @@ function pick() {
   show(options[Math.floor(Math.random() * options.length)])
 }
 $('catalog').onclick = () => {
-  noise()
+  turnPage()
   drawer.showModal()
 }
 $('pick').onclick = () => pick()
@@ -101,8 +62,9 @@ $('prev').onclick = () => show(active - 1)
 $('next').onclick = () => show(active + 1)
 $('back').onclick = () => review.close()
 review.onclose = () => {
+  followNarration(null)
   $('prose').replaceChildren()
-  noise()
+  turnPage()
   shop?.putBack()
 }
 for (const dialog of [review, drawer, terminal])
@@ -167,24 +129,6 @@ $('computer').onclick = () => {
   query.focus()
 }
 
-// A deliberate bell press works independently of the optional footsteps and page turns.
-function ring() {
-  if (!window.AudioContext) return
-  audio ??= new AudioContext()
-  audio.resume()
-  const now = audio.currentTime
-  for (const [frequency, level, decay] of [[1340, 0.09, 1.6], [2173, 0.037, 0.82], [3546, 0.021, 0.29], [5180, 0.012, 0.064]]) {
-    const mode = audio.createOscillator()
-    const gain = audio.createGain()
-    mode.frequency.value = frequency
-    gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(level, now + 0.003)
-    gain.gain.exponentialRampToValueAtTime(0.00001, now + decay)
-    mode.connect(gain).connect(audio.destination)
-    mode.start(now)
-    mode.stop(now + decay)
-  }
-}
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('review-audio')) return
   if (drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
@@ -334,7 +278,7 @@ async function init() {
     for (const id of ['lamp', 'bell', 'computer']) $(id).hidden = view !== 2
     if (destination) $(detail ? 'newsstand' : 'magazines').focus({ preventScroll: true })
     if (changingSeat) $(seated ? 'stand' : 'sit').focus({ preventScroll: true })
-    noise(true)
+    walk()
     hint(null)
     const turningAround = (previousView === 3) !== (view === 3)
     transition = {
@@ -538,7 +482,6 @@ async function init() {
   }
   frame(performance.now())
   $('loading').hidden = true
-  $('sound').hidden = !window.AudioContext
   return { move, take, putBack, turn }
 }
 init()
