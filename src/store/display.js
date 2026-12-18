@@ -1,60 +1,13 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { painted, timber } from './textures.js'
+import { painted, photo, timber } from './textures.js'
 
-const editions = [
-  ['Night Train', '#1c3642', '#ffe2a3', '#d14d34'],
-  ['ALPINE', '#f3c677', '#252e38', '#225044'],
-  ['Orchard', '#81251c', '#ffdb94', '#e79a31'],
-  ['THE SEA', '#d8ddc4', '#15384a', '#477989'],
-  ['In the Pines', '#314d31', '#f8dd90', '#c85e36'],
-  ['MESA', '#c35831', '#fff2cf', '#672422'],
-]
+const bindings = ['#aa1019', '#efe1be', '#32bc32', '#151012']
 
-// Tiny two-ink landscapes share one texture with the table's tent card.
+// Four jacket fronts above the table's tent card, all in one draw call.
 function coverSheet() {
   return painted(1024, 768, (ctx) => {
-    editions.forEach(([title, paper, ink, accent], i) => {
-      ctx.save()
-      ctx.translate((i % 4) * 256, Math.floor(i / 4) * 384)
-      ctx.beginPath()
-      ctx.rect(0, 0, 256, 384)
-      ctx.clip()
-      ctx.fillStyle = paper
-      ctx.fillRect(0, 0, 256, 384)
-      ctx.fillStyle = ink
-      ctx.textAlign = 'center'
-      ctx.font = i % 2 ? 'bold 55px Georgia' : 'italic bold 52px Georgia'
-      ctx.fillText(title, 129, 75, 217)
-      ctx.font = 'bold 11px Georgia'
-      ctx.fillText('F I R S T    E D I T I O N', 128, 103)
-      ctx.fillStyle = accent
-      ctx.beginPath()
-      ctx.arc(75 + i * 18, 204, 66, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = ink
-      for (let x = -24; x < 300; x += 64) {
-        const tip = 220 + 31 * Math.sin(i + x)
-        ctx.beginPath()
-        ctx.moveTo(x - 98, 350)
-        ctx.lineTo(x, tip)
-        ctx.lineTo(x + 98, 350)
-        ctx.fill()
-      }
-      ctx.fillRect(0, 328, 256, 56)
-      ctx.fillStyle = paper
-      for (let x = 0; x < 280; x += 7) {
-        const y = 259 + Math.cos(x / 45 + i) * 22
-        for (let n = 0; n < 5; n++) ctx.fillRect(x, y + n * 6, 8, 1.5)
-      }
-      ctx.fillText('B I R C H    P R E S S', 128, 355)
-      ctx.strokeStyle = ink
-      ctx.lineWidth = 3
-      ctx.strokeRect(11, 11, 234, 362)
-      ctx.fillStyle = '#15080440'
-      ctx.fillRect(0, 0, 10, 384)
-      ctx.restore()
-    })
+    ctx.drawImage(photo('arrivals').image, 0, 0)
     ctx.fillStyle = '#f1dbac'
     ctx.fillRect(512, 384, 512, 180)
     ctx.strokeStyle = '#84492c'
@@ -76,7 +29,7 @@ export function displayTable() {
     color: 0xc58d46, specular: 0xffda88, shininess: 42,
   })
   const cloth = new T.MeshLambertMaterial({ vertexColors: true })
-  const paper = new T.MeshLambertMaterial({ map: coverSheet() })
+  const paper = new T.MeshBasicMaterial({ map: coverSheet(), color: '#f5e6cd' })
   function add(material, geo, tint) {
     if (tint) {
       const color = new T.Color(tint)
@@ -155,28 +108,27 @@ export function displayTable() {
     const transform = new T.Matrix4()
       .makeRotationFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ'))
       .setPosition(x, y + (Math.cos(pitch) * h - Math.sin(pitch) * d) / 2, z)
-    const binding = editions[id][1]
+    const binding = bindings[id]
     function block(a, b, c, u, v, color) {
       add(cloth, new T.BoxGeometry(a, b, c).translate(u, 0, v).applyMatrix4(transform), color)
     }
     block(w - .008, h - .009, d - .006, 0, 0, '#e8cda5')
     for (const sign of [-1, 1]) block(w, h, .003, 0, sign * .0195, binding)
     block(.008, h, d, -w / 2 + .004, 0, binding)
-    add(paper, label(w, h, (id % 4) * 256, Math.floor(id / 4) * 384, 256, 384)
+    add(paper, label(w, h, id * 256, 0, 256, 384)
       .translate(0, 0, d / 2 + .0005).applyMatrix4(transform))
     if (upright) {
       const brace = new T.BoxGeometry(.085, .161, .018)
       add(wood, brace.translate(0, .08, -.045).rotateY(yaw).translate(x, y, z))
     }
   }
-  book(0, -.386, .8, .05, -.47, .237, true)
-  book(1, .012, .8, .262, .048, .251, true)
-  book(2, .401, .8, .049, .41, .211, true)
-  book(4, -.228, .8, -.433, -2.69, .191, true)
-  book(3, .214, .8, -.439, 2.88, .22, true)
-  for (let n = 0; n < 4; n++) {
-    book(3, -.347, .8 + n * .042, .37, 2.02 + .073 * (n % 3), .159)
-    if (n < 3) book(5, .337, .8 + n * .042, .373, .93 + .061 * n, .179)
+  book(0, -.45, .8, .105, -.24, .244, true)
+  book(1, -.153, .8, .24, -.08, .25, true)
+  book(2, .153, .8, .24, .08, .25, true)
+  book(3, .45, .8, .105, .24, .244, true)
+  for (let n = 0; n < 2; n++) {
+    book(0, -.34, .8 + n * .042, .416, 2.02 + .073 * n, .159)
+    book(3, .34, .8 + n * .042, .416, .93 + .061 * n, .159)
   }
   add(wood, new T.BoxGeometry(.375, .019, .094).translate(0, .8095, .581))
   add(paper, label(.35, .118, 512, 384, 512, 180).rotateX(-.4).translate(0, .873, .585))

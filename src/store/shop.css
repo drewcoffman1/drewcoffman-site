@@ -183,8 +183,7 @@ dialog::backdrop {
   font-size: 28px;
   width: 44px;
 }
-small,
-#full {
+small {
   font:
     12px Plex,
     monospace;
@@ -504,7 +503,15 @@ article i {
 }
 #prompt:focus-within { background: #a0f99714; }
 #matches { color: #82cd92; }
+#crt > a {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #82cd9266;
+  text-underline-offset: 3px;
+  font-size: 0.88em;
+}
 #results {
+  margin-bottom: 10px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-color: #82cd92 transparent;

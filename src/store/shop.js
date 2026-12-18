@@ -63,7 +63,6 @@ function show(i, animate = false) {
   noise()
   $('title').textContent = b.title
   $('author').textContent = b.author
-  $('full').href = b.a.href
   $('number').textContent = 'Book ' + (active + 1) + ' of ' + books.length
   $('jacket').firstElementChild.src = b.img.src
   const rating = b.badge === '★' ? '★ Life-Changing' : b.badge ? '♥ Loved it' : ''

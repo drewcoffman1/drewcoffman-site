@@ -26,7 +26,7 @@ export function painted(w, h, draw, grain = 0) {
 const maps = new Map()
 export async function loadMaterials() {
   const loader = new T.TextureLoader()
-  const names = ['shelves', 'spines', 'fir', 'denver', 'issues', 'aisle', 'brick', 'prints']
+  const names = ['shelves', 'spines', 'fir', 'denver', 'issues', 'aisle', 'brick', 'prints', 'arrivals']
   await Promise.all(names.map(async name => {
     const map = await loader.loadAsync('/store/' + name + '.webp')
     map.colorSpace = T.SRGBColorSpace

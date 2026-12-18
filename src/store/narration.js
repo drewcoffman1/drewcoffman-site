@@ -38,7 +38,6 @@ template.innerHTML = `
     <input type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Recording position">
     <time></time>
   </div>
-  <small>Narrated with Drew’s AI voice clone</small>
   <small role="status" hidden>Playback failed. <a>Open the MP3</a></small>
 `
 
