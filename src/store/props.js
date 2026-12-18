@@ -174,14 +174,15 @@ function workshop(T, name) {
       part(brass, width * dx, 0.023, depth / 2 + 0.004, 0.003, 0.041, 0.002)
     part(brass, 0, 0.023, depth / 2 + 0.004, 0.088, 0.005, 0.002)
   }
-  function finish() {
+  function finish(part = name) {
     const prop = new T.Group()
-    prop.name = name
+    prop.name = part
     for (const [key, parts] of batches) {
       const mesh = new T.Mesh(mergeGeometries(parts), palette[key])
       mesh.name = name + ' / ' + key
       prop.add(mesh)
     }
+    batches.clear()
     return prop
   }
   return { add, box, turn, disc, bead, cord, shadow, book, finish }
@@ -535,7 +536,7 @@ export function table(T) {
 export function desk(T) {
   const { box, turn, disc, bead, cord, book, shadow, finish } = workshop(
     T,
-    'Checkout counter',
+    'Reference desk',
   )
   shadow(0, 0, 3.3, 1.64)
   shadow(0, 0, 2.8, 1.35, 0.004)
@@ -568,6 +569,7 @@ export function desk(T) {
     box('wood', walnut, [side * 0.986, 0.481, 0], [0.025, 0.438, 0.584])
   }
 
+  const desk = finish()
   // Beige all-in-one CRT, nested bezels, front air vents and a floppy drive.
   const shell = '#d3c39d',
     trim = '#9d8d72',
@@ -641,6 +643,7 @@ export function desk(T) {
     0.004,
   )
 
+  const computer = finish('Computer')
   // Green-glass banker's lamp in a brass yoke.
   const base = [-0.695, 0.98, -0.155]
   shadow(-0.695, -0.155, 0.56, 0.478, 0.982)
@@ -690,7 +693,9 @@ export function desk(T) {
   disc('metal', brass, -0.596, 1.276, -0.068, 0.003, 0.187, 6)
   bead('metal', rim, -0.596, 1.185, -0.068, 0.01)
 
-  // Service bell, pile of returns and a stray receipt.
+  const lamp = finish('Desk lamp')
+  const bulb = lamp.children.find((mesh) => mesh.material === materials(T).lit)
+  // Service bell
   shadow(-0.098, 0.289, 0.324, 0.299, 0.982)
   disc('wood', dark, -0.098, 0.997, 0.289, 0.098, 0.027)
   turn(
@@ -708,6 +713,8 @@ export function desk(T) {
     ],
   )
   disc('metal', rim, -0.098, 1.105, 0.289, 0.021, 0.012)
+  const bell = finish('Bell')
+  // Pile of returns and a stray receipt.
   book(-0.694, 0.98, 0.209, '#79281d', -0.169, 0.294, 0.184)
   book(-0.67, 1.026, 0.207, '#364a5a', 0.115, 0.265, 0.178)
   book(-0.693, 1.072, 0.214, '#426543', 0.029, 0.251, 0.155)
@@ -728,5 +735,7 @@ export function desk(T) {
       0,
       [0, 0.12, 0],
     )
-  return finish()
+  const returns = finish('Returns')
+  desk.add(computer, lamp, bell, returns)
+  return { desk, computer, lamp, bulb, bell, returns }
 }

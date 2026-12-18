@@ -7,10 +7,10 @@ permalink: /bookstore/2026/
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#21140e">
-  <title>Coffman’s Books · 2026</title>
+  <title>The Books of 2026</title>
   <meta name="description" content="Step inside a snowy Denver bookshop and browse Drew Coffman’s 2026 reading shelf.">
   <link rel="canonical" href="{{ site }}{{ page.url }}">
-  <meta property="og:title" content="Coffman’s Books · 2026">
+  <meta property="og:title" content="The Books of 2026">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ site }}{{ page.url }}">
   <meta property="og:description" content="Step inside a snowy Denver bookshop and browse Drew Coffman’s 2026 reading shelf.">
@@ -23,20 +23,27 @@ permalink: /bookstore/2026/
 </head>
 <body>
 <main id="shop">
-  <section id="room" aria-label="Coffman’s Books, 2026">
+  <section id="room" aria-label="The Books of 2026">
     <canvas id="scene" aria-label="Bookstore. Select a book or use the catalog below."></canvas>
     <div id="loading"><span>✧</span> Opening the shop…</div>
     <nav class="corners">
       <a href="/books/2026/">← Exit</a>
-      <button id="sound" aria-pressed="false" hidden>Sound off</button>
+      <button id="sound" aria-pressed="false" hidden>Steps &amp; pages off</button>
     </nav>
     <div id="hint">Choose a book to read its review</div>
+    <button id="stand" hidden>↑ Stand up</button>
+    <div id="actions" hidden>
+      <button id="sit">Sit by the window</button>
+      <button id="lamp" aria-label="Desk lamp" aria-pressed="true">Lamp off</button>
+      <button id="bell">Ring bell</button>
+      <button id="computer">Computer</button>
+    </div>
   </section>
   <nav id="console" aria-label="Bookstore navigation">
     <button id="catalog" aria-haspopup="dialog"><span class="icon">▥</span> Catalog</button>
     <div id="route">
       <button id="left" aria-label="Previous view">◀</button>
-      <button id="place" title="Return to the main floor" aria-live="polite">Main floor</button>
+      <button id="place" title="Return to the bookshelf" aria-live="polite">Bookshelf</button>
       <button id="right" aria-label="Next view">▶</button>
     </div>
     <button id="pick"><span class="icon">✦</span> Surprise me</button>
@@ -44,7 +51,7 @@ permalink: /bookstore/2026/
 </main>
 <dialog id="drawer" aria-label="Card catalog">
   <form method="dialog"><button aria-label="Close catalog" class="close">×</button></form>
-  <small>Coffman’s Books &nbsp; ⁕ &nbsp; 2026</small>
+  <small>The Books of 2026</small>
   <h1>Card catalog</h1>
   <div id="filters">
     <button data-filter="" aria-pressed="true">All books</button>
@@ -79,6 +86,17 @@ permalink: /bookstore/2026/
   </div>
   <div class="turn">
     <button id="prev">← Previous</button><button id="back">Reshelve</button><button id="next">Next →</button>
+  </div>
+</dialog>
+<dialog id="terminal" aria-labelledby="system">
+  <form method="dialog"><button aria-label="Close computer" class="close">×</button></form>
+  <div id="crt">
+    <h1 id="system">Coffman Library System <small>v1.0</small></h1>
+    <div id="totals"></div>
+    <label for="query">Search by title, author or review</label>
+    <div id="prompt">&gt; <input type="search" id="query" autocomplete="off" spellcheck="false" autofocus></div>
+    <div id="matches" role="status"></div>
+    <div id="results"></div>
   </div>
 </dialog>
 <noscript><a style="position:fixed;top:40%;left:10%;color:white" href="/books/2026/">Read the 2026 book reviews →</a></noscript>

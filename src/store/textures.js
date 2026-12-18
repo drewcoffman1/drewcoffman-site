@@ -58,7 +58,7 @@ export function surface(color, vertical = false) {
     18,
   )
 }
-export function plaque(title, subtitle) {
+export function plaque(title) {
   return painted(
     1536,
     288,
@@ -80,9 +80,7 @@ export function plaque(title, subtitle) {
       c.shadowBlur = 3
       c.fillStyle = '#ffe3a2'
       c.font = 'bold 142px Georgia,serif'
-      c.fillText(title, w / 2, 163, 1160)
-      c.font = 'bold 34px Georgia,serif'
-      c.fillText(subtitle, w / 2, 234, 1220)
+      c.fillText(title, w / 2, 190, 1160)
       for (let x of [114, w - 114]) {
         c.font = '82px Georgia'
         c.fillText('✦', x, 160)
@@ -274,9 +272,11 @@ export function clockFace() {
         )
       c.font = '20px Georgia'
       c.fillText('DENVER', 0, 74)
-      c.rotate(-0.85)
+      // 11:11, including the hour hand's eleven minutes of travel.
+      const hour = ((11 + 11 / 60) * Math.PI) / 6
+      c.rotate(hour)
       c.fillRect(-10, -108, 20, 127)
-      c.rotate(1.93)
+      c.rotate((11 * Math.PI) / 30 - hour)
       c.fillRect(-6, -167, 12, 187)
       c.fillStyle = '#992717'
       c.beginPath()

@@ -63,7 +63,7 @@ export function furnish(scene, books) {
     plane(x, 0.014, z, w, d, m).rotation.x = -Math.PI / 2
   }
   function light(x, y, z, intensity, range, color = '#ffb559', halo = 0) {
-    add(new T.PointLight(color, intensity, range, 1.7), x, y, z)
+    const source = add(new T.PointLight(color, intensity, range, 1.7), x, y, z)
     if (halo) {
       const sprite = new T.Sprite(
         new T.SpriteMaterial({
@@ -75,8 +75,10 @@ export function furnish(scene, books) {
           blending: T.AdditiveBlending,
         }),
       )
-      add(sprite, x, y, z).scale.setScalar(halo)
+      source.add(sprite)
+      sprite.scale.setScalar(halo)
     }
+    return source
   }
   scene.background = new T.Color(0x30150d)
   scene.add(new T.HemisphereLight(0xffe8ce, 0xb67866, 1.06))
@@ -198,7 +200,7 @@ export function furnish(scene, books) {
     0.402,
     4.63,
     0.913,
-    basic(plaque('Coffman’s Books', 'D E N V E R     ✦     2 0 2 6')),
+    basic(plaque('The Books of 2026')),
   )
   for (let x of [-2.49, 2.49]) {
     box(x, 3.94, 0.44, 0.085, 0.76, 0.13, gold)
@@ -224,15 +226,15 @@ export function furnish(scene, books) {
       }
     }),
   )
-  const tags = ['Loved it', 'Staff pick'].map((title, i) =>
+  const tags = ['Loved it', 'Life-Changing'].map((title, i) =>
     basic(
-      painted(256, 80, (c, w, h) => {
+      painted(i ? 392 : 256, 80, (c, w, h) => {
         c.fillStyle = i ? '#ffce67' : '#fff4c8'
         c.fillRect(0, 0, w, h)
         c.fillStyle = '#6e2415'
         c.textAlign = 'center'
         c.font = 'bold italic 44px Georgia'
-        c.fillText((i ? '★ ' : '♥ ') + title, 128, 54, 239)
+        c.fillText((i ? '★ ' : '♥ ') + title, w / 2, 54, w - 17)
       }),
     ),
   )
@@ -259,7 +261,7 @@ export function furnish(scene, books) {
         x + 0.026,
         y - 0.036,
         0.626,
-        0.32,
+        book.badge === '★' ? 0.49 : 0.32,
         0.1,
         tags[book.badge === '★' ? 1 : 0],
       )
@@ -272,20 +274,20 @@ export function furnish(scene, books) {
   }
   pool(0, 0.55, 10, 1.13)
   // Reading nook
-  const chair = add(props.armchair(T), -3.98, 0, 1.48)
-  chair.rotation.y = 0.37
+  const chair = add(props.armchair(T), -4.66, 0, 2.07)
+  chair.rotation.y = 1.88
   chair.scale.setScalar(1.25)
-  const lamp = add(props.floorLamp(T), -5.12, 0, 0.86)
+  const lamp = add(props.floorLamp(T), -5.62, 0, 0.85)
   lamp.scale.setScalar(1.32)
-  add(props.table(T), -2.98, 0, 1.86).scale.setScalar(1.12)
-  pool(-4, 1.5, 2.75, 2.38)
-  pool(-3, 1.85, 1.4, 1.3)
-  light(-4.96, 1.98, 1.23, 4, 3.65, '#ffb34e', 1.75)
+  add(props.table(T), -3.59, 0, 1.44).scale.setScalar(1.12)
+  pool(-4.66, 2.07, 2.75, 2.38)
+  pool(-3.59, 1.44, 1.4, 1.3)
+  light(-5.54, 1.98, 1.23, 4, 3.65, '#ffb34e', 1.75)
   light(-3.25, 2.97, 0.85, 1.3, 3, '#a3caff')
   targets.push({
     object: chair,
-    label: 'Settle in with a staff pick',
-    action: 'favorite',
+    label: 'Sit by the window',
+    action: 'sit',
   })
   // Staircase to the mezzanine
   const clock = new T.Mesh(new T.CircleGeometry(0.51, 48), basic(clockFace()))
@@ -307,21 +309,29 @@ export function furnish(scene, books) {
   box(5.06, 2.25, 0.89, 4.53, 0.12, 0.14, wood, 0.627)
   box(3.39, 0.64, 0.89, 0.18, 1.28, 0.175, wood)
   add(new T.Mesh(new T.SphereGeometry(0.13, 10, 8), gold), 3.39, 1.32, 0.89)
-  const desk = add(props.desk(T), 4.04, 0, 1.87)
+  const { desk, lamp: banker, bulb, computer, bell, returns } = props.desk(T)
+  add(desk, 4.04, 0, 1.87)
   desk.rotation.y = -0.24
   desk.scale.setScalar(1.14)
-  targets.push({
-    object: desk,
-    label: 'Open the card catalog',
-    action: 'catalog',
-  })
+  const switchLamp = { object: banker, label: 'Turn off the lamp', action: 'lamp' }
+  targets.push(
+    switchLamp,
+    { object: computer, label: 'Use the computer', action: 'computer' },
+    { object: bell, label: 'Ring the bell', action: 'bell' },
+  )
   pool(4.04, 1.96, 3.78, 2.52)
-  light(3.44, 1.6, 2.38, 1.5, 2.65, '#ffcc7a', 0.78)
+  const deskLight = light(3.27, 1.5, 1.76, 1.25, 2.2, '#ffcc7a', 0.78)
+  function toggleLamp() {
+    const on = !deskLight.visible
+    deskLight.visible = bulb.visible = on
+    switchLamp.label = on ? 'Turn off the lamp' : 'Turn on the lamp'
+    return on
+  }
   light(5.25, 3.94, 1.1, 4.4, 4.6, '#ffbc60')
   for (let [m, matrices] of batches) {
     const mesh = new T.InstancedMesh(boxGeo, m, matrices.length)
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
     scene.add(mesh)
   }
-  return { targets, volumes, update: win.update }
+  return { targets, volumes, update: win.update, toggleLamp, bell, returns }
 }

@@ -9,7 +9,8 @@ const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
 }))
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const review = $('review'),
-  drawer = $('drawer')
+  drawer = $('drawer'),
+  terminal = $('terminal')
 let active = -1,
   shop = null
 let audio
@@ -51,11 +52,12 @@ $('sound').onclick = () => {
   audio.resume()
   const on = $('sound').getAttribute('aria-pressed') !== 'true'
   $('sound').setAttribute('aria-pressed', on)
-  $('sound').textContent = on ? 'Sound on' : 'Sound off'
+  $('sound').textContent = on ? 'Steps & pages on' : 'Steps & pages off'
   noise()
 }
 function show(i, animate = false) {
   if (drawer.open) drawer.close()
+  if (terminal.open) terminal.close()
   active = (i + books.length) % books.length
   const b = books[active]
   noise()
@@ -85,10 +87,10 @@ function show(i, animate = false) {
   if (animate && shop && !reduced.matches) shop.take(active, reveal)
   else reveal()
 }
-function pick(favorites = false) {
+function pick() {
   const options = books
     .map((b, i) => i)
-    .filter((i) => i !== active && (!favorites || books[i].badge))
+    .filter((i) => i !== active)
   show(options[Math.floor(Math.random() * options.length)])
 }
 $('catalog').onclick = () => {
@@ -103,7 +105,7 @@ review.onclose = () => {
   noise()
   shop?.putBack()
 }
-for (const dialog of [review, drawer])
+for (const dialog of [review, drawer, terminal])
   dialog.onclick = (e) => {
     if (e.target !== dialog) return
     const r = dialog.getBoundingClientRect()
@@ -130,8 +132,65 @@ books.forEach(
       show(i)
     }),
 )
+// The reference computer searches the full text of the same archive as the shelves.
+const query = $('query')
+const records = books.map((book, index) => {
+  const row = document.createElement('button')
+  row.textContent = [String(index + 1).padStart(2, '0'), book.title, book.author].join('  ')
+  row.onclick = () => show(index)
+  $('results').append(row)
+  return { row, text: [book.title, book.author, book.review.textContent].join(' ').toLowerCase() }
+})
+function search() {
+  const terms = query.value.toLowerCase().trim().split(/\s+/)
+  let count = 0
+  for (const { row, text } of records) {
+    row.hidden = !terms.every((term) => text.includes(term))
+    if (!row.hidden) count++
+  }
+  $('results').scrollTop = 0
+  $('matches').textContent = count + (count === 1 ? ' record' : ' records') + ' found'
+}
+query.oninput = search
+query.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing) $('results').querySelector('button:not([hidden])')?.click()
+}
+$('computer').onclick = () => {
+  const authors = new Set(books.map((b) => b.author))
+  const count = (mark) => books.filter((b) => b.badge === mark).length
+  $('totals').textContent = [
+    '2026', books.length + ' books', authors.size + ' authors',
+    count('❤') + ' loved', count('★') + ' life-changing',
+  ].join(' · ')
+  search()
+  terminal.showModal()
+  query.focus()
+}
+
+// A deliberate bell press works independently of the optional footsteps and page turns.
+function ring() {
+  if (!window.AudioContext) return
+  audio ??= new AudioContext()
+  audio.resume()
+  const now = audio.currentTime
+  for (const [frequency, level, decay] of [[1340, 0.09, 1.6], [2173, 0.037, 0.82], [3546, 0.021, 0.29], [5180, 0.012, 0.064]]) {
+    const mode = audio.createOscillator()
+    const gain = audio.createGain()
+    mode.frequency.value = frequency
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(level, now + 0.003)
+    gain.gain.exponentialRampToValueAtTime(0.00001, now + decay)
+    mode.connect(gain).connect(audio.destination)
+    mode.start(now)
+    mode.stop(now + decay)
+  }
+}
 document.addEventListener('keydown', (e) => {
-  if (drawer.open || e.altKey || e.metaKey || e.ctrlKey) return
+  if (drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
+  if (!$('stand').hidden) {
+    if (e.key === 'Escape') $('stand').click()
+    return
+  }
   const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
   if (delta) {
     e.preventDefault()
@@ -141,12 +200,14 @@ document.addEventListener('keydown', (e) => {
 })
 function fallback() {
   $('console').inert = false
+  $('shop').classList.remove('seated')
+  $('stand').hidden = $('actions').hidden = true
   $('scene').hidden = true
   $('route').hidden = true
   $('hint').hidden = true
   $('loading').hidden = false
   $('loading').textContent = 'Browse the 2026 card catalog'
-  if (!review.open && !drawer.open) drawer.showModal()
+  if (!review.open && !drawer.open && !terminal.open) drawer.showModal()
 }
 async function init() {
   const T = await import('three')
@@ -160,57 +221,27 @@ async function init() {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(45, 1, 0.05, 45)
   const room = furnish(scene, books)
-  let view = 2,
+  let view = 1,
+    seated = false,
+    bellStart = -Infinity,
     transition = null,
     hover = null,
     selected = null
-  const views = [
-    'Window seat',
-    'Left shelves',
-    'Main floor',
-    'Right shelves',
-    'Checkout',
-  ]
+  const views = ['Window Seat', 'Bookshelf', 'Reference Desk']
   const center = new T.Vector3(),
     target = new T.Vector3()
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
-    // Camera travel is measured in metres. Side views lean in toward the furniture.
-    const focus = portrait ? 1.12 : 0.73
+    // Each pose gives the eye position, point of interest and vertical field of view.
     const locations = [
-      [-3.18, 1.59, 4.64, -4.25, 1.81, 0.74, portrait ? 60 : 47],
-      [
-        -focus,
-        1.87,
-        portrait ? 4.65 : 4.25,
-        -focus,
-        1.82,
-        0.43,
-        portrait ? 62 : 48,
-      ],
-      [
-        0,
-        2.47,
-        7,
-        0,
-        1.82,
-        0,
-        Math.max(46, Math.min(58, 530 / ratio / 6)),
-      ],
-      [
-        focus,
-        1.87,
-        portrait ? 4.65 : 4.25,
-        focus,
-        1.82,
-        0.43,
-        portrait ? 62 : 48,
-      ],
-      [3.07, 1.92, 5.6, 4.14, 1.43, 1.56, portrait ? 58 : 44],
+      [-1.84, 1.72, portrait ? 6.5 : 5.65, -4.5, 1.64, 1.25, portrait ? 64 : 51],
+      [0, 2.47, 7, 0, 1.82, 0, Math.max(49, Math.min(58, 93 / ratio))],
+      [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
     ]
-    let [x, y, z, u, v, w, fov] = locations[view]
-    if (view === 2 && ratio < 1.25)
+    const seat = [-4.47, 1.57, 2.14, portrait ? -4.67 : -4.19, 2.1, 0, portrait ? 81 : 68]
+    let [x, y, z, u, v, w, fov] = seated ? seat : locations[view]
+    if (!seated && view === 1 && ratio < 1.25)
       fov = Math.max(46, (2 * Math.atan(2.78 / (6.45 * ratio)) * 180) / Math.PI)
     return { pos: new T.Vector3(x, y, z), look: new T.Vector3(u, v, w), fov }
   }
@@ -220,7 +251,11 @@ async function init() {
     renderer.setPixelRatio(Math.min(1.8, devicePixelRatio))
     renderer.setSize(w, h, false)
     cam.aspect = w / h
-    transition = null
+    if (transition) {
+      transition.end = layout()
+      cam.updateProjectionMatrix()
+      return
+    }
     const end = layout()
     cam.position.copy(end.pos)
     cam.fov = end.fov
@@ -230,10 +265,19 @@ async function init() {
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function move(delta) {
+  function move(delta, sit = false) {
     if (selected) return
-    view = delta === 0 ? 2 : (view + delta + views.length) % views.length
+    const changingSeat = seated !== sit
+    seated = sit
+    if (changingSeat) view = 0
+    else view = delta === 0 ? 1 : (view + delta + views.length) % views.length
+    $('shop').classList.toggle('seated', seated)
+    $('stand').hidden = !seated
     $('place').textContent = views[view]
+    $('actions').hidden = seated || view === 1
+    $('sit').hidden = view !== 0
+    for (const id of ['lamp', 'bell', 'computer']) $(id).hidden = view !== 2
+    if (changingSeat) $(seated ? 'stand' : 'sit').focus({ preventScroll: true })
     noise(true)
     hint(null)
     transition = {
@@ -241,37 +285,46 @@ async function init() {
       look: center.clone(),
       fov: cam.fov,
       start: performance.now(),
+      changingSeat,
       end: layout(),
     }
   }
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
   $('place').onclick = () => move(0)
+  $('sit').onclick = () => move(0, true)
+  $('stand').onclick = () => move(0)
+  $('lamp').onclick = () => {
+    const on = room.toggleLamp()
+    $('lamp').setAttribute('aria-pressed', on)
+    $('lamp').textContent = on ? 'Lamp off' : 'Lamp on'
+    hint(null)
+  }
+  $('bell').onclick = () => {
+    ring()
+    bellStart = performance.now()
+  }
   function hint(hit) {
+    if (hover?.action) $(hover.action).classList.remove('pointed')
+    if (hit?.action) $(hit.action).classList.add('pointed')
     hover = hit
     canvas.style.cursor = hit ? 'pointer' : 'default'
-    $('hint').textContent =
-      hit?.label ||
-      [
-        'Choose the chair for a staff pick',
-        'Select a book',
-        'Choose a book to read its review',
-        'Select a book',
-        'Select the desk for the catalog',
-      ][view]
+    $('hint').hidden = seated || (view !== 1 && hit?.index == null)
+    $('hint').textContent = hit?.label || 'Choose a book to read its review'
   }
   const ray = new T.Raycaster()
+  // The stack in front of the lamp blocks clicks. Transparent shadows don't.
+  const objects = [room.returns, ...room.targets.map((item) => item.object)]
   function hit(e) {
+    if (seated) return null
     const rect = canvas.getBoundingClientRect()
     const point = new T.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       1 - ((e.clientY - rect.top) / rect.height) * 2,
     )
     ray.setFromCamera(point, cam)
-    const intersections = ray.intersectObjects(
-      room.targets.map((i) => i.object),
-    )
-    let node = intersections[0]?.object
+    let node = ray.intersectObjects(objects)
+      .find(({ object }) => object.visible && !object.material.transparent)?.object
     while (node) {
       const match = room.targets.find((t) => t.object === node)
       if (match) return match
@@ -287,8 +340,7 @@ async function init() {
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
-    if (item.action === 'favorite') pick(true)
-    else if (item.action === 'catalog') $('catalog').click()
+    if (item.action) $(item.action).click()
     else show(item.index, true)
   }
   canvas.addEventListener('webglcontextlost', fallback)
@@ -309,22 +361,27 @@ async function init() {
   function frame(now) {
     if (canvas.hidden) return
     requestAnimationFrame(frame)
-    if (review.open || drawer.open) return
+    if (review.open || drawer.open || terminal.open) return
     if (now - last < (selected || transition ? 15 : 32)) return
     last = now
     if (transition) {
       const t = reduced.matches
         ? 1
-        : ease(Math.min(1, Math.max(0, (now - transition.start) / 790)))
+        : ease(Math.min(1, Math.max(0, (now - transition.start) / (transition.changingSeat ? 1350 : 890))))
       const { from, look, fov, end } = transition
       cam.position.lerpVectors(from, end.pos, t)
+      if (transition.changingSeat) cam.position.y += 0.32 * Math.sin(t * Math.PI)
       center.lerpVectors(look, end.look, t)
       cam.fov = T.MathUtils.lerp(fov, end.fov, t)
       cam.lookAt(center)
       cam.updateProjectionMatrix()
       if (t === 1) transition = null
     }
-    if (!reduced.matches) room.update(now / 1000)
+    if (!reduced.matches) {
+      room.update(now / 1000)
+      const press = Math.min(1, Math.max(0, (now - bellStart) / 180))
+      room.bell.position.y = -0.022 * Math.sin(press * Math.PI)
+    }
     room.volumes.forEach((vol, i) => {
       vol.userData.home ??= vol.position.clone()
       const home = vol.userData.home
