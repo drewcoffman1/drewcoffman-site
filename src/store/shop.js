@@ -102,6 +102,7 @@ $('prev').onclick = () => show(active - 1)
 $('next').onclick = () => show(active + 1)
 $('back').onclick = () => review.close()
 review.onclose = () => {
+  $('prose').replaceChildren()
   noise()
   shop?.putBack()
 }
@@ -186,6 +187,7 @@ function ring() {
   }
 }
 document.addEventListener('keydown', (e) => {
+  if (e.target.closest('review-audio')) return
   if (drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
   if (!$('stand').hidden) {
     if (e.key === 'Escape') $('stand').click()

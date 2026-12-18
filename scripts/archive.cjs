@@ -80,6 +80,10 @@ function archive() {
           path,
           image,
           season: year,
+          narration: kind === 'books' && year === '2026' &&
+            fs.existsSync('src/store/audio/' + id + '.mp3')
+            ? '/store/audio/' + id + '.mp3'
+            : null,
           credit: entry.author || entry.year || '',
           distinction: badge === '★' ? top : badge ? 'Liked' : '',
           excerpt:

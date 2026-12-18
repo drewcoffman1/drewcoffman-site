@@ -19,6 +19,7 @@ permalink: /bookstore/2026/
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/images/favicon.ico">
   <link rel="stylesheet" href="/store/shop.css">
+  <script type="module" src="/store/narration.js"></script>
   <script type="importmap">{"imports":{"three":"/store/vendor/build/three.module.min.js","three/addons/":"/store/vendor/examples/jsm/"}}</script>
 </head>
 <body>
@@ -68,7 +69,7 @@ permalink: /bookstore/2026/
       <img width="44" height="66" src="{{ i.image | asset }}" alt="">
       <span><b>{{ i.title | escape }}</b><i>{{ i.author | escape }}</i></span>
       <strong>{{ i.badge or '' }}</strong>
-      <template>{{ i.review | prose | safe }}</template>
+      <template>{% if i.narration %}<review-audio src="{{ i.narration }}" title="{{ i.title | escape }}"></review-audio>{% endif %}{{ i.review | prose | safe }}</template>
     </a>
     {% endfor %}
   {% endif %}{% endfor %}

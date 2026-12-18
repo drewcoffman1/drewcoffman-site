@@ -27,6 +27,9 @@
   <link rel="stylesheet" href="/styles.css">
   <script>try { if(localStorage.getItem('theme')==='dark') document.documentElement.classList.add('dark-mode') } catch {}</script>
   <script defer src="/shelf.js"></script>
+  {% if not item and not group or item.narration or (group.kind == 'books' and group.year == '2026') %}
+    <script type="module" src="/store/narration.js"></script>
+  {% endif %}
 </head>
 <body id="top">
   <div class="container">
