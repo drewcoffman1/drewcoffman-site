@@ -274,14 +274,17 @@ export function furnish(scene, books) {
   }
   pool(0, 0.55, 10, 1.13)
   // Reading nook
-  const chair = add(props.armchair(T), -4.66, 0, 2.07)
-  chair.rotation.y = 1.88
+  const chair = add(props.armchair(T), -4.22, 0, 3.58)
+  chair.lookAt(-0.86, 0, 0.5)
   chair.scale.setScalar(1.25)
+  // The cushion top is at local y = 0.55. Place the eyes above its centre.
+  const eyes = chair.localToWorld(new T.Vector3(0, 1.15, 0.09))
+  const forward = chair.getWorldDirection(new T.Vector3())
   const lamp = add(props.floorLamp(T), -5.62, 0, 0.85)
   lamp.scale.setScalar(1.32)
-  add(props.table(T), -3.59, 0, 1.44).scale.setScalar(1.12)
-  pool(-4.66, 2.07, 2.75, 2.38)
-  pool(-3.59, 1.44, 1.4, 1.3)
+  add(props.table(T), -3.94, 0, 2.31).scale.setScalar(1.12)
+  pool(chair.position.x, chair.position.z, 2.75, 2.38)
+  pool(-3.94, 2.31, 1.4, 1.3)
   light(-5.54, 1.98, 1.23, 4, 3.65, '#ffb34e', 1.75)
   light(-3.25, 2.97, 0.85, 1.3, 3, '#a3caff')
   targets.push({
@@ -328,10 +331,52 @@ export function furnish(scene, books) {
     return on
   }
   light(5.25, 3.94, 1.1, 4.4, 4.6, '#ffbc60')
+  // Wrap the side and rear walls in bookcases visible from the armchair.
+  box(0, 2.65, 7.48, 14.2, 5.3, 0.16, wood)
+  const spinesByMaterial = fill.map(() => [])
+  function stacks(x, z, angle, count, span) {
+    const dx = Math.round(Math.cos(angle)), dz = -Math.round(Math.sin(angle))
+    function rail(u, y, v, length, h, depth, m) {
+      box(x + dx * u - dz * v, y, z + dz * u + dx * v,
+        dx ? length : depth, h, dx ? depth : length, m)
+    }
+    const width = span / count
+    rail(0, 2, -0.12, span, 4, 0.23, dark)
+    rail(0, 0.13, 0, span, 0.26, 0.36, wood)
+    rail(0, 4.06, 0, span + 0.08, 0.16, 0.44, wood)
+    rail(0, 4.15, 0, span + 0.1, 0.035, 0.48, trim)
+    for (let i = 0; i <= count; i++) {
+      const u = i * width - span / 2
+      rail(u, 2.1, 0, 0.105, 3.91, 0.32, post)
+      rail(u, 2.1, 0.17, 0.038, 3.91, 0.025, trim)
+    }
+    for (let r = 0; r < 8; r++) {
+      const y = 0.26 + r * 0.47
+      rail(0, y, 0, span, 0.055, 0.27, wood)
+      rail(0, y + 0.02, 0.14, span, 0.012, 0.015, trim)
+      for (let i = 0; i < count; i++) {
+        const u = (i + 0.5) * width - span / 2
+        spinesByMaterial[Math.floor(rand() * fill.length)].push(
+          new T.Matrix4().makeRotationY(angle)
+            .scale(new T.Vector3(width - 0.08, 0.45, 1))
+            .setPosition(x + dx * u, y + 0.24, z + dz * u))
+      }
+    }
+  }
+  stacks(6.64, 4.1, -Math.PI / 2, 5, 6.2)
+  stacks(-6.64, 4.1, Math.PI / 2, 5, 6.2)
+  stacks(0, 7.16, Math.PI, 11, 13.28)
+  light(5.88, 3.65, 4.75, 3.2, 4, '#ffcb80')
+  light(2.1, 3.4, 6.16, 3.6, 4, '#ffd484')
+  for (const [index, matrices] of spinesByMaterial.entries()) {
+    const shelves = new T.InstancedMesh(face, fill[index], matrices.length)
+    matrices.forEach((matrix, i) => shelves.setMatrixAt(i, matrix))
+    scene.add(shelves)
+  }
   for (let [m, matrices] of batches) {
     const mesh = new T.InstancedMesh(boxGeo, m, matrices.length)
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
     scene.add(mesh)
   }
-  return { targets, volumes, update: win.update, toggleLamp, bell, returns }
+  return { eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
 }

@@ -400,6 +400,9 @@ article i {
   }
 }
 
+.seated #scene {
+  touch-action: none;
+}
 .seated .corners,
 .seated #console,
 .seated #hint {
@@ -430,6 +433,25 @@ article i {
 }
 #stand {
   opacity: .65;
+}
+#stand.guide::before {
+  content: 'Move the mouse or use arrow keys to look around';
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 85vw;
+  padding: 7px 13px;
+  background: #190f0b;
+  pointer-events: none;
+  animation: dismiss 0.5s 5s forwards;
+}
+@media (pointer: coarse) {
+  #stand.guide::before { content: 'Drag to look around'; }
+}
+@keyframes dismiss {
+  to { opacity: 0; }
 }
 #stand:is(:hover,:focus-visible) {
   opacity: 1;

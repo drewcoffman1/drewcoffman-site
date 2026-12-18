@@ -189,6 +189,7 @@ document.addEventListener('keydown', (e) => {
   if (drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
   if (!$('stand').hidden) {
     if (e.key === 'Escape') $('stand').click()
+    else if (shop?.turn(e.key)) e.preventDefault()
     return
   }
   const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -230,18 +231,29 @@ async function init() {
   const views = ['Window Seat', 'Bookshelf', 'Reference Desk']
   const center = new T.Vector3(),
     target = new T.Vector3()
+  // Angles are relative to the physical chair. Keep the view inside the furnished room.
+  const gaze = new T.Vector2()
+  const goal = new T.Vector2()
+  const head = new T.Euler(0, 0, 0, 'YXZ')
+  const straight = Math.atan2(room.forward.x, -room.forward.z)
+  const aim = () => target.set(0, 0, -5)
+    .applyEuler(head.set(gaze.y, -straight - gaze.x, 0))
+    .add(room.eyes)
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
     // Each pose gives the eye position, point of interest and vertical field of view.
     const locations = [
-      [-1.84, 1.72, portrait ? 6.5 : 5.65, -4.5, 1.64, 1.25, portrait ? 64 : 51],
+      [-0.94, 1.87, portrait ? 6.75 : 5.75, -4.46, 1.54, 2.45, portrait ? 65 : 52],
       [0, 2.47, 7, 0, 1.82, 0, Math.max(49, Math.min(58, 93 / ratio))],
       [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
     ]
-    const seat = [-4.47, 1.57, 2.14, portrait ? -4.67 : -4.19, 2.1, 0, portrait ? 81 : 68]
-    let [x, y, z, u, v, w, fov] = seated ? seat : locations[view]
-    if (!seated && view === 1 && ratio < 1.25)
+    if (seated) {
+      const fov = T.MathUtils.clamp(2 * Math.atan(1.48 / ratio) * 180 / Math.PI, 54, 87)
+      return { pos: room.eyes, look: aim().clone(), fov }
+    }
+    let [x, y, z, u, v, w, fov] = locations[view]
+    if (view === 1 && ratio < 1.25)
       fov = Math.max(46, (2 * Math.atan(2.78 / (6.45 * ratio)) * 180) / Math.PI)
     return { pos: new T.Vector3(x, y, z), look: new T.Vector3(u, v, w), fov }
   }
@@ -269,10 +281,14 @@ async function init() {
     if (selected) return
     const changingSeat = seated !== sit
     seated = sit
+    drag = null
+    goal.set(0, 0)
+    gaze.copy(goal)
     if (changingSeat) view = 0
     else view = delta === 0 ? 1 : (view + delta + views.length) % views.length
     $('shop').classList.toggle('seated', seated)
     $('stand').hidden = !seated
+    $('stand').classList.toggle('guide', seated)
     $('place').textContent = views[view]
     $('actions').hidden = seated || view === 1
     $('sit').hidden = view !== 0
@@ -332,7 +348,47 @@ async function init() {
     }
     return null
   }
+  let drag = null
+  function look(x, y) {
+    $('stand').classList.remove('guide')
+    goal.set(T.MathUtils.clamp(x, -1.07, 0.63), T.MathUtils.clamp(y, -0.68, 0.39))
+  }
+  function turn(key) {
+    const steps = {
+      ArrowLeft: [-0.18, 0],
+      ArrowRight: [0.18, 0],
+      ArrowUp: [0, 0.12],
+      ArrowDown: [0, -0.12],
+    }
+    if (key === 'Home') look(0, 0)
+    else if (Object.hasOwn(steps, key)) {
+      const [dx, dy] = steps[key]
+      look(goal.x + dx, goal.y + dy)
+    } else return false
+    return true
+  }
+  canvas.onpointerdown = (e) => {
+    if (!seated || !e.isPrimary || e.pointerType === 'mouse') return
+    canvas.setPointerCapture(e.pointerId)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: goal.clone() }
+  }
+  canvas.onlostpointercapture = () => { drag = null }
   canvas.onpointermove = (e) => {
+    if (seated) {
+      const w = canvas.clientWidth, h = canvas.clientHeight
+      if (drag?.id === e.pointerId) {
+        const scale = 1.85 / Math.min(w, h)
+        look(drag.start.x + (drag.x - e.clientX) * scale,
+          drag.start.y + (e.clientY - drag.y) * scale)
+      } else if (e.pointerType === 'mouse' && !transition) {
+        // A small neutral area makes it easy to settle back on the books.
+        const offset = (n) => Math.sign(n) * Math.max(0, (Math.abs(n) - 0.1) / 0.9)
+        const x = offset(2 * e.offsetX / w - 1)
+        const y = offset(1 - 2 * e.offsetY / h)
+        look(x * (x < 0 ? 1.07 : 0.63), y * (y < 0 ? 0.68 : 0.39))
+      }
+      return
+    }
     if (!transition && !selected && e.pointerType === 'mouse') hint(hit(e))
   }
   canvas.onpointerleave = () => hint(null)
@@ -362,7 +418,9 @@ async function init() {
     if (canvas.hidden) return
     requestAnimationFrame(frame)
     if (review.open || drawer.open || terminal.open) return
-    if (now - last < (selected || transition ? 15 : 32)) return
+    const turning = seated && !gaze.equals(goal)
+    if (now - last < (selected || transition || turning ? 15 : 32)) return
+    const elapsed = now - last
     last = now
     if (transition) {
       const t = reduced.matches
@@ -376,6 +434,11 @@ async function init() {
       cam.lookAt(center)
       cam.updateProjectionMatrix()
       if (t === 1) transition = null
+    } else if (turning) {
+      gaze.lerp(goal, reduced.matches ? 1 : 1 - Math.exp(-elapsed / 95))
+      if (gaze.distanceToSquared(goal) < 1e-7) gaze.copy(goal)
+      center.copy(aim())
+      cam.lookAt(center)
     }
     if (!reduced.matches) {
       room.update(now / 1000)
@@ -407,7 +470,7 @@ async function init() {
   frame(performance.now())
   $('loading').hidden = true
   $('sound').hidden = !window.AudioContext
-  return { move, take, putBack }
+  return { move, take, putBack, turn }
 }
 init()
   .then((result) => (shop = result))
