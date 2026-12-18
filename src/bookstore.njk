@@ -63,7 +63,7 @@ permalink: /bookstore/2026/
   </div>
   <div id="titles">
   {% for g in library.years %}{% if g.kind == 'books' and g.year == '2026' %}
-    {% for i in g.items %}
+    {% for i in g.items | reverse %}
     <a href="{{ i.path }}" data-badge="{{ i.badge or '' }}">
       <img width="44" height="66" src="{{ i.image | asset }}" alt="">
       <span><b>{{ i.title | escape }}</b><i>{{ i.author | escape }}</i></span>
