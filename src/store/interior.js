@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { photo, placard, rand } from './textures.js'
 import { plant } from './greenery.js'
 import { newsstand } from './newsstand.js'
-import { table as teaTable } from './props.js'
+import { floorLamp, table as teaTable } from './props.js'
 import { displayTable } from './display.js'
 
 // Mortar and slightly irregular fired clay. Coordinates are in metres so courses
@@ -116,13 +116,21 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   stacks(-6.64, 4.04, side, 5, 6.12, 7)
   stacks(-4.84, 6.89, back, 3, 3.58, 6)
   stacks(5.22, 6.89, back, 2, 2.8, 7)
-  print(-6.62, 3.65, 1.93, side, 4, 0.93)
-  print(-6.62, 3.61, 4.81, side, 1, 0.85)
-  print(-6.62, 3.65, 5.86, side, 5, 0.93)
-  print(5.81, 3.68, 6.94, back, 3, 0.98)
-  print(4.69, 3.65, 6.94, back, 7, 0.92)
-  print(-2.94, 3.203, 0.7, 0, 6, 0.826)
-  print(2.87, 2.72, 0.51, 0, 2, 0.72)
+  // Rest shelf art on shallow wooden ledges, measured from the shelf crown.
+  function shelfPrint(x, z, angle, rows, index, size) {
+    const top = 0.261 + rows * 0.414
+    const width = size + 0.092
+    box(x, top + 0.014, z, angle === side ? 0.18 : width, 0.028,
+      angle === side ? width : 0.18, dark)
+    print(x, top + 0.028 + (size + 0.062) / 2, z, angle, index, size)
+  }
+  shelfPrint(-6.55, 1.93, side, 7, 4, 0.93)
+  shelfPrint(-6.55, 4.81, side, 7, 1, 0.85)
+  shelfPrint(-6.55, 5.86, side, 7, 5, 0.93)
+  shelfPrint(5.81, 6.8, back, 7, 3, 0.98)
+  shelfPrint(4.69, 6.8, back, 7, 7, 0.92)
+  shelfPrint(-2.99, 0.79, 0, 6, 6, 0.826)
+  shelfPrint(2.84, 0.6, 0, 5, 2, 0.72)
   add(plant(24), -6.65, 3.16, 2.83).rotation.y = side
   add(plant(45), 4.14, 3.16, 6.89).rotation.y = back
   add(plant(59), -4.05, 2.745, 6.89).rotation.y = back
@@ -153,12 +161,10 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   stacks(-4.12, 16.89, back, 4, 4.85, 8)
   stacks(4.12, 16.89, back, 4, 4.85, 8)
   stacks(0, 16.89, back, 3, 3.37, 5)
-  print(0, 3.02, 16.89, back, 0, 1.32)
+  print(0, 3.15, 17.097, back, 0, 1.32)
   add(plant(5), -1.16, 2.33, 16.89).rotation.y = back
   add(plant(15), 2.91, 2.33, 10.52).rotation.y = -side
   add(plant(22), -2.91, 2.33, 11.21).rotation.y = side
-  print(3.12, 3.15, 13.33, back, 4, 0.74)
-  print(-3.12, 3.15, 13.33, back, 1, 0.74)
   const seat = readingChair()
   for (const sign of [-1, 1]) {
     const chair = add(seat.clone(), sign * 0.93, 0, 15.6)
@@ -213,6 +219,41 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   rack.rotation.y = -2.41
   pool(rack.position.x, rack.position.z, 5, 3.4).rotation.z = rack.rotation.y
   pool(rack.position.x, rack.position.z, 3.6, 2.1).rotation.z = rack.rotation.y
+
+  // Continue through the opening behind the year display. From the armchair
+  // the sightline crosses this room diagonally, past the near end of the stacks.
+  box(0, 5.4, -5, 10.4, 0.2, 10.2, dark)
+  box(0, 2.65, -10, 10.4, 5.3, 0.2, post)
+  for (let i = 1; i <= 13; i++)
+    box(0, 5.1, -0.74 * i, 10.2, 0.4, 0.14, wood)
+  for (const x of [-2.82, 0, 2.82])
+    box(x, 4.73, -5, 0.32, 0.34, 10, post)
+  for (const sign of [-1, 1]) {
+    box(sign * 5.09, 2.65, -5, 0.2, 5.3, 10, wood)
+    box(sign * 3.85, 2.65, -0.25, 2.42, 5.3, 0.2, dark)
+    stacks(sign * 4.73, -5, -sign * side, 7, 9.1, 8)
+    for (const z of [-3.02, -7.4]) column(sign * 2.82, z)
+    stacks(sign * 3.84, -3.05, 0, 1, 1.6, 6)
+    stacks(sign * 3.84, -7.4, 0, 1, 1.6, 5)
+    stacks(sign * 3.16, -9.62, 0, 2, 2.85, 8)
+    for (const z of [-1.4, -4.9, -8.35])
+      pendant(sign * 1.27, z, 3.85, 5.3)
+  }
+  stacks(0, -9.62, 0, 3, 3.43, 6)
+  // Frames sit flush against the panelled end wall, clear of the columns.
+  print(-0.67, 3.46, -9.872, 0, 4, 1.1)
+  print(0.67, 3.46, -9.872, 0, 1, 1.1)
+  stacks(-1.89, -5.42, 0, 2, 2.32, 4)
+  add(plant(33), -1.32, 1.917, -5.42)
+  const readingSpot = add(seat.clone(), 1.94, 0, -4.42)
+  readingSpot.rotation.y = -0.61
+  readingSpot.scale.setScalar(1.2)
+  pool(1.94, -4.42, 2.08, 2.05)
+  add(floorLamp(T), 1.16, 0, -4.6).scale.setScalar(1.24)
+  add(teaTable(T), 1.02, 0, -3.75)
+  pool(1.02, -3.75, 1.4, 1.3)
+  light(1.16, 1.85, -4.3, 4.8, 4.2, '#ffca79', 1.4)
+  light(0, 3.38, -7.86, 7, 5.6, '#ffdfad')
   return rack
 }
 

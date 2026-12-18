@@ -9,7 +9,6 @@ import { winterWindow } from './window.js'
 import * as props from './props.js'
 import {
   timber,
-  photo,
   painted,
   placard,
   rand,
@@ -109,8 +108,6 @@ export function furnish(scene, books) {
     const uv = wall.geometry.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6.3, uv.getY(i) * 5.4)
   }
-  plane(0, 2.67, -2.85, 8.2, 5.46, basic(photo('aisle')))
-  box(0, 4.98, -1.35, 6.2, 0.39, 3, wood)
   box(0, 4.57, -0.1, 6.8, 0.42, 0.35, wood)
   loft({ add, box, plane, halo, wood, trim, post, dark, gold, light })
   box(-7.1, 2.65, 3.25, 0.2, 5.3, 8.6, wood)
