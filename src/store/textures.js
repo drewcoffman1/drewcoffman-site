@@ -97,70 +97,6 @@ export function plaque(title) {
     16,
   )
 }
-export function spines() {
-  return painted(
-    1024,
-    384,
-    (c, w, h) => {
-      c.fillStyle = '#190e0b'
-      c.fillRect(0, 0, w, h)
-      const colors = [
-        '#84382c',
-        '#49614a',
-        '#ad793d',
-        '#87442d',
-        '#434963',
-        '#522d2a',
-        '#90724b',
-        '#1c413c',
-        '#b19362',
-        '#293549',
-      ]
-      for (let x = 4; x < w;) {
-        const a = 28 + rand() * 52,
-          y = 14 + rand() * 116
-        c.fillStyle = colors[Math.floor(rand() * colors.length)]
-        c.fillRect(x, y, a, h - y)
-        c.fillStyle = '#f5ce88a1'
-        for (const j of [y + 12, y + 20, h - 21, h - 28])
-          c.fillRect(x + 3, j, a - 6, 3)
-        if (rand() > 0.5) {
-          c.fillStyle = '#271218aa'
-          c.fillRect(x, y + 42, a, 64)
-        }
-        c.fillStyle = '#f5ce88ba'
-        for (let i = 0; i < 5; i++)
-          c.fillRect(
-            x + a * 0.21,
-            y + 52 + i * 7,
-            a * (0.37 + rand() * 0.28),
-            3,
-          )
-        c.font = '22px serif'
-        c.fillText('✧', x + a / 2 - 10, h - 54)
-        const g = c.createLinearGradient(x, 0, x + a, 0)
-        for (let [s, v] of [
-          [0, '#190400d0'],
-          [0.15, '#fff2ae38'],
-          [0.4, '#fff2ae06'],
-          [0.83, '#22090155'],
-          [1, '#140508ef'],
-        ])
-          g.addColorStop(s, v)
-        c.fillStyle = g
-        c.fillRect(x, y, a, h - y)
-        x += a + 2
-      }
-      const g = c.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, '#120400c9')
-      g.addColorStop(0.6, '#ff980900')
-      g.addColorStop(1, '#16040099')
-      c.fillStyle = g
-      c.fillRect(0, 0, w, h)
-    },
-    19,
-  )
-}
 export function rug() {
   return painted(
     1024,
@@ -206,36 +142,6 @@ export function rug() {
     55,
   )
 }
-export function wallpaper() {
-  const map = painted(
-    128,
-    128,
-    (c, w, h) => {
-      c.fillStyle = '#84472e'
-      c.fillRect(0, 0, w, h)
-      c.strokeStyle = '#b7855159'
-      c.lineWidth = 2
-      for (let x of [0, 64, 128])
-        for (let y of [0, 64, 128]) {
-          c.beginPath()
-          c.moveTo(x - 32, y)
-          c.lineTo(x, y - 32)
-          c.lineTo(x + 32, y)
-          c.lineTo(x, y + 32)
-          c.closePath()
-          c.stroke()
-          c.fillStyle = '#c797583d'
-          c.font = '32px serif'
-          c.fillText('⚜', x - 13, y + 11)
-        }
-    },
-    22,
-  )
-  map.wrapS = map.wrapT = T.Repeat
-  map.repeat.set(24, 10)
-  return map
-}
-
 // A painted railway clock above the stairs.
 export function clockFace() {
   return painted(

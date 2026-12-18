@@ -192,6 +192,10 @@ document.addEventListener('keydown', (e) => {
     else if (shop?.turn(e.key)) e.preventDefault()
     return
   }
+  if (e.key === 'Escape' && !review.open && !$('newsstand').hidden) {
+    $('newsstand').click()
+    return
+  }
   const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
   if (delta) {
     e.preventDefault()
@@ -228,7 +232,8 @@ async function init() {
     transition = null,
     hover = null,
     selected = null
-  const views = ['Window Seat', 'Bookshelf', 'Reference Desk']
+  const views = ['Window Seat', 'Bookshelf', 'Reference Desk', 'Newsstand']
+  let detail = null, needsRender = true
   const center = new T.Vector3(),
     target = new T.Vector3()
   // Angles are relative to the physical chair. Keep the view inside the furnished room.
@@ -247,7 +252,23 @@ async function init() {
       [-0.94, 1.87, portrait ? 6.75 : 5.75, -4.46, 1.54, 2.45, portrait ? 65 : 52],
       [0, 2.47, 7, 0, 1.82, 0, Math.max(49, Math.min(58, 93 / ratio))],
       [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
+      [-0.8, 1.7, 1.04, portrait ? 1.93 : 0.73, 1.38, 5.85, portrait ? 78 : 57],
     ]
+    if (detail === 'aisle') {
+      return {
+        pos: new T.Vector3(portrait ? 0.73 : -0.43, 1.72, 7.75),
+        look: new T.Vector3(portrait ? 0.94 : 0.26, 1.56, 11.57),
+        fov: portrait ? 74 : 65,
+      }
+    }
+    if (detail === 'magazines') {
+      const distance = Math.max(1.96, 0.38 + 1.34 / ratio)
+      return {
+        pos: room.rack.localToWorld(new T.Vector3(0, 1.15, distance)),
+        look: room.rack.localToWorld(new T.Vector3(0, 0.76, 0)),
+        fov: Math.min(78, Math.max(53, Math.atan(1.07 / (ratio * (distance - 0.31))) * 360 / Math.PI)),
+      }
+    }
     if (seated) {
       const fov = T.MathUtils.clamp(2 * Math.atan(1.48 / ratio) * 180 / Math.PI, 54, 87)
       return { pos: room.eyes, look: aim().clone(), fov }
@@ -260,6 +281,7 @@ async function init() {
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
+    needsRender = true
     renderer.setPixelRatio(Math.min(1.8, devicePixelRatio))
     renderer.setSize(w, h, false)
     cam.aspect = w / h
@@ -277,33 +299,46 @@ async function init() {
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function move(delta, sit = false) {
+  function move(delta, sit = false, destination = null) {
     if (selected) return
     const changingSeat = seated !== sit
     seated = sit
     drag = null
     goal.set(0, 0)
     gaze.copy(goal)
-    if (changingSeat) view = 0
+    const wasInAisle = detail === 'aisle'
+    const previousView = view
+    detail = destination === 'newsstand' ? null : destination
+    if (destination) view = 3
+    else if (changingSeat) view = 0
     else view = delta === 0 ? 1 : (view + delta + views.length) % views.length
     $('shop').classList.toggle('seated', seated)
     $('stand').hidden = !seated
     $('stand').classList.toggle('guide', seated)
-    $('place').textContent = views[view]
+    $('place').textContent = detail === 'aisle' ? 'Back Room' : detail === 'magazines' ? 'Magazines' : views[view]
+    $('aisle').hidden = $('magazines').hidden = view !== 3 || !!detail
+    $('newsstand').hidden = !detail
     $('actions').hidden = seated || view === 1
     $('sit').hidden = view !== 0
     for (const id of ['lamp', 'bell', 'computer']) $(id).hidden = view !== 2
+    if (destination) $(detail ? 'newsstand' : 'magazines').focus({ preventScroll: true })
     if (changingSeat) $(seated ? 'stand' : 'sit').focus({ preventScroll: true })
     noise(true)
     hint(null)
+    const turningAround = (previousView === 3) !== (view === 3)
     transition = {
       from: cam.position.clone(),
       look: center.clone(),
       fov: cam.fov,
       start: performance.now(),
       changingSeat,
+      turningAround,
+      duration: wasInAisle || detail === 'aisle' ? 1650 : changingSeat || turningAround ? 1350 : 890,
       end: layout(),
     }
+  }
+  for (const id of ['magazines', 'aisle', 'newsstand']) {
+    $(id).onclick = () => move(0, false, id)
   }
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
@@ -329,19 +364,28 @@ async function init() {
     $('hint').textContent = hit?.label || 'Choose a book to read its review'
   }
   const ray = new T.Raycaster()
+  const passage = new T.Plane(new T.Vector3(0, 0, 1), -7.25)
   // The stack in front of the lamp blocks clicks. Transparent shadows don't.
-  const objects = [room.returns, ...room.targets.map((item) => item.object)]
+  const objects = [room.returns, room.rack, ...room.targets.map((item) => item.object)]
   function hit(e) {
-    if (seated) return null
+    if (seated || detail) return null
     const rect = canvas.getBoundingClientRect()
     const point = new T.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       1 - ((e.clientY - rect.top) / rect.height) * 2,
     )
     ray.setFromCamera(point, cam)
+    if (view === 3) {
+      if (ray.intersectObject(room.rack).length) return { action: 'magazines' }
+      const entry = ray.ray.intersectPlane(passage, target)
+      if (entry && Math.abs(entry.x - 0.36) < 2.64 && entry.y > 0 && entry.y < 3.6)
+        return { action: 'aisle' }
+      return null
+    }
     let node = ray.intersectObjects(objects)
       .find(({ object }) => object.visible && !object.material.transparent)?.object
     while (node) {
+      if (node === room.rack) return { action: 'newsstand', label: 'Visit the newsstand' }
       const match = room.targets.find((t) => t.object === node)
       if (match) return match
       node = node.parent
@@ -351,7 +395,7 @@ async function init() {
   let drag = null
   function look(x, y) {
     $('stand').classList.remove('guide')
-    goal.set(T.MathUtils.clamp(x, -1.07, 0.63), T.MathUtils.clamp(y, -0.68, 0.39))
+    goal.set(T.MathUtils.clamp(x, -1.07, 1.12), T.MathUtils.clamp(y, -0.68, 0.39))
   }
   function turn(key) {
     const steps = {
@@ -377,7 +421,7 @@ async function init() {
     if (seated) {
       const w = canvas.clientWidth, h = canvas.clientHeight
       if (drag?.id === e.pointerId) {
-        const scale = 1.85 / Math.min(w, h)
+        const scale = 2.45 / Math.min(w, h)
         look(drag.start.x + (drag.x - e.clientX) * scale,
           drag.start.y + (e.clientY - drag.y) * scale)
       } else if (e.pointerType === 'mouse' && !transition) {
@@ -385,7 +429,7 @@ async function init() {
         const offset = (n) => Math.sign(n) * Math.max(0, (Math.abs(n) - 0.1) / 0.9)
         const x = offset(2 * e.offsetX / w - 1)
         const y = offset(1 - 2 * e.offsetY / h)
-        look(x * (x < 0 ? 1.07 : 0.63), y * (y < 0 ? 0.68 : 0.39))
+        look(x * (x < 0 ? 1.07 : 1.12), y * (y < 0 ? 0.68 : 0.39))
       }
       return
     }
@@ -418,6 +462,9 @@ async function init() {
     if (canvas.hidden) return
     requestAnimationFrame(frame)
     if (review.open || drawer.open || terminal.open) return
+    // The snowy window is behind us at the newsstand. Render these still
+    // views only on arrival or resize, especially on battery-powered devices.
+    if (view === 3 && !transition && !needsRender) return
     const turning = seated && !gaze.equals(goal)
     if (now - last < (selected || transition || turning ? 15 : 32)) return
     const elapsed = now - last
@@ -425,11 +472,22 @@ async function init() {
     if (transition) {
       const t = reduced.matches
         ? 1
-        : ease(Math.min(1, Math.max(0, (now - transition.start) / (transition.changingSeat ? 1350 : 890))))
+        : ease(Math.min(1, Math.max(0, (now - transition.start) / transition.duration)))
       const { from, look, fov, end } = transition
       cam.position.lerpVectors(from, end.pos, t)
       if (transition.changingSeat) cam.position.y += 0.32 * Math.sin(t * Math.PI)
-      center.lerpVectors(look, end.look, t)
+      if (transition.turningAround) {
+        // Turn at eye level. Blending opposite look targets can pitch the
+        // camera straight through the floor halfway through a turn.
+        const a = new T.Spherical().setFromVector3(target.subVectors(look, from))
+        const b = new T.Spherical().setFromVector3(target.subVectors(end.look, end.pos))
+        const angle = b.theta - a.theta
+        center.setFromSphericalCoords(
+          T.MathUtils.lerp(a.radius, b.radius, t),
+          T.MathUtils.lerp(a.phi, b.phi, t),
+          a.theta + t * Math.atan2(Math.sin(angle), Math.cos(angle)),
+        ).add(cam.position)
+      } else center.lerpVectors(look, end.look, t)
       cam.fov = T.MathUtils.lerp(fov, end.fov, t)
       cam.lookAt(center)
       cam.updateProjectionMatrix()
@@ -466,6 +524,7 @@ async function init() {
       }
     })
     renderer.render(scene, cam)
+    needsRender = false
   }
   frame(performance.now())
   $('loading').hidden = true

@@ -1,12 +1,12 @@
 import * as T from 'three'
+import { brickwork, interior } from './interior.js'
+import { shelfArt } from './shelfart.js'
 import { winterWindow } from './window.js'
 import * as props from './props.js'
 import {
   surface,
   painted,
   plaque,
-  spines,
-  wallpaper,
   rug,
   rand,
   clockFace,
@@ -60,27 +60,25 @@ export function furnish(scene, books) {
       opacity,
       depthWrite: false,
     })
-    plane(x, 0.014, z, w, d, m).rotation.x = -Math.PI / 2
+    const shadow = plane(x, 0.014, z, w, d, m)
+    shadow.rotation.x = -Math.PI / 2
+    return shadow
   }
-  function light(x, y, z, intensity, range, color = '#ffb559', halo = 0) {
+  function halo(x, y, z, size, opacity, color = '#ffc36c') {
+    const sprite = new T.Sprite(new T.SpriteMaterial({
+      map: glowMap, color, opacity, transparent: true, depthWrite: false,
+      blending: T.AdditiveBlending,
+    }))
+    sprite.scale.setScalar(size)
+    return add(sprite, x, y, z)
+  }
+  function light(x, y, z, intensity, range, color = '#ffb559', size = 0) {
     const source = add(new T.PointLight(color, intensity, range, 1.7), x, y, z)
-    if (halo) {
-      const sprite = new T.Sprite(
-        new T.SpriteMaterial({
-          map: glowMap,
-          color,
-          opacity: 0.36,
-          transparent: true,
-          depthWrite: false,
-          blending: T.AdditiveBlending,
-        }),
-      )
-      source.add(sprite)
-      sprite.scale.setScalar(halo)
-    }
+    if (size) source.add(halo(0, 0, 0, size, 0.36, color))
     return source
   }
   scene.background = new T.Color(0x30150d)
+  scene.fog = new T.FogExp2(0x432317, 0.024)
   scene.add(new T.HemisphereLight(0xffe8ce, 0xb67866, 1.06))
   add(new T.DirectionalLight(0xffdfc1, 1.08), -2, 6, 5)
   const carpet = painted(
@@ -93,12 +91,15 @@ export function furnish(scene, books) {
     42,
   )
   carpet.wrapS = carpet.wrapT = T.RepeatWrapping
-  carpet.repeat.set(12, 10)
-  plane(0, 0, 4, 22, 12, lit(carpet)).rotation.x = -Math.PI / 2
+  carpet.repeat.set(14, 15)
+  plane(3.5, 0, 8, 24, 20, lit(carpet)).rotation.x = -Math.PI / 2
   plane(0, 0.008, 2.86, 6.3, 3.93, lit(rug())).rotation.x = -Math.PI / 2
-  plane(0, 2.7, -0.14, 18, 5.4, lit(wallpaper()))
+  const brick = brickwork()
+  const frontWall = add(new T.Mesh(new T.PlaneGeometry(18, 5.4), brick), 0, 2.7, -0.14)
+  const uv = frontWall.geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 18, uv.getY(i) * 5.4)
   box(0, 5.4, 3, 18, 0.2, 9, dark)
-  for (let z = 0; z <= 9; z += 1.5) box(0, 5.15, z, 18, 0.28, 0.22, wood)
+  for (let z = 0; z <= 7.5; z += 1.5) box(0, 5.15, z, 18, 0.28, 0.22, wood)
   for (let x of [-7, -3.4, 0, 3.4, 7]) box(x, 5.01, 3, 0.22, 0.28, 9, dark)
   // Opaline pendants above the aisle
   for (const x of [-1.06, 1.06]) {
@@ -114,20 +115,36 @@ export function furnish(scene, books) {
     }
     light(x, 4.18, z + 0.19, 0.85, 2.5, '#ffcb76', 1.46)
   }
-  for (let x of [-7.1, 7.1]) {
-    box(x, 2.65, 3, 0.2, 5.3, 8, wood)
-    for (let z = 0; z < 7; z += 1.32)
-      box(x * 0.98, 2.65, z, 0.15, 5.3, 0.18, trim)
-  }
+  box(-7.1, 2.65, 3.25, 0.2, 5.3, 8.6, wood)
+  for (let z = 0; z < 7; z += 1.32)
+    box(-6.97, 2.65, z, 0.15, 5.3, 0.18, trim)
   for (let y of [0.11, 0.97, 4.44, 4.55, 4.85])
     box(0, y, -0.04, 16, 0.09, 0.24, wood)
   for (let x = -7; x <= 7; x += 0.35)
     box(x, 0.51, -0.061, 0.34, 0.89, 0.08, post)
   const win = winterWindow(T)
   add(win.group, -4.74, 2.43, 0)
-  const fill = Array.from({ length: 4 }, () => lit(spines()))
+  // Draw the surrounding books in one batch. Each bay samples a different
+  // part of the atlas, inset to prevent neighboring tiles bleeding into it.
+  const vertices = [], coords = [], indices = []
+  const recent = []
+  function shelf(x, y, z, w, h, angle = 0) {
+    const start = vertices.length / 3
+    const display = rand() < 0.36
+    let tile = display ? 20 + Math.floor(rand() * 12) : Math.floor(rand() * 20)
+    while (recent.includes(tile)) tile = (tile + 5) % 32
+    recent.push(tile)
+    if (recent.length > 12) recent.shift()
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      const offset = w * (u - 0.5)
+      vertices.push(x + offset * Math.cos(angle), y + (v - 0.5) * h, z - offset * Math.sin(angle))
+      coords.push(((tile % 4) * 512 + 3 + 506 * u) / 2048,
+        ((7 - Math.floor(tile / 4)) * 256 + 3 + 250 * v) / 2048)
+    }
+    indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
+  }
   function stack(x, y, w, h, z) {
-    plane(x, y, z, w, h, fill[Math.floor(rand() * fill.length)])
+    shelf(x, y, z, w, h)
     box(x, y - h / 2, z - 0.08, w, 0.06, 0.25, wood)
     box(x, y - h / 2 + 0.025, z + 0.055, w, 0.012, 0.025, trim)
   }
@@ -331,52 +348,45 @@ export function furnish(scene, books) {
     return on
   }
   light(5.25, 3.94, 1.1, 4.4, 4.6, '#ffbc60')
-  // Wrap the side and rear walls in bookcases visible from the armchair.
-  box(0, 2.65, 7.48, 14.2, 5.3, 0.16, wood)
-  const spinesByMaterial = fill.map(() => [])
-  function stacks(x, z, angle, count, span) {
+  function stacks(x, z, angle, count, span, rows = 8) {
     const dx = Math.round(Math.cos(angle)), dz = -Math.round(Math.sin(angle))
     function rail(u, y, v, length, h, depth, m) {
       box(x + dx * u - dz * v, y, z + dz * u + dx * v,
         dx ? length : depth, h, dx ? depth : length, m)
     }
     const width = span / count
-    rail(0, 2, -0.12, span, 4, 0.23, dark)
+    pool(x, z, dx ? span * 1.5 : 1.8, dx ? 1.8 : span * 1.5, 0x110805, 0.75)
+    const top = 0.26 + rows * 0.47
+    rail(0, top / 2, -0.12, span, top, 0.23, dark)
     rail(0, 0.13, 0, span, 0.26, 0.36, wood)
-    rail(0, 4.06, 0, span + 0.08, 0.16, 0.44, wood)
-    rail(0, 4.15, 0, span + 0.1, 0.035, 0.48, trim)
+    rail(0, top + 0.04, 0, span + 0.08, 0.16, 0.44, wood)
+    rail(0, top + 0.13, 0, span + 0.1, 0.035, 0.48, trim)
     for (let i = 0; i <= count; i++) {
       const u = i * width - span / 2
-      rail(u, 2.1, 0, 0.105, 3.91, 0.32, post)
-      rail(u, 2.1, 0.17, 0.038, 3.91, 0.025, trim)
+      rail(u, top / 2, 0, 0.105, top, 0.32, post)
+      rail(u, top / 2, 0.17, 0.038, top, 0.025, trim)
     }
-    for (let r = 0; r < 8; r++) {
+    for (let r = 0; r < rows; r++) {
       const y = 0.26 + r * 0.47
       rail(0, y, 0, span, 0.055, 0.27, wood)
       rail(0, y + 0.02, 0.14, span, 0.012, 0.015, trim)
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5) * width - span / 2
-        spinesByMaterial[Math.floor(rand() * fill.length)].push(
-          new T.Matrix4().makeRotationY(angle)
-            .scale(new T.Vector3(width - 0.08, 0.45, 1))
-            .setPosition(x + dx * u, y + 0.24, z + dz * u))
+        shelf(x + dx * u, y + 0.24, z + dz * u, width - 0.08, 0.45, angle)
       }
     }
   }
-  stacks(6.64, 4.1, -Math.PI / 2, 5, 6.2)
-  stacks(-6.64, 4.1, Math.PI / 2, 5, 6.2)
-  stacks(0, 7.16, Math.PI, 11, 13.28)
-  light(5.88, 3.65, 4.75, 3.2, 4, '#ffcb80')
-  light(2.1, 3.4, 6.16, 3.6, 4, '#ffd484')
-  for (const [index, matrices] of spinesByMaterial.entries()) {
-    const shelves = new T.InstancedMesh(face, fill[index], matrices.length)
-    matrices.forEach((matrix, i) => shelves.setMatrixAt(i, matrix))
-    scene.add(shelves)
-  }
+  const rack = interior({ add, box, plane, pool, halo, light, stacks, wood, trim, dark, post, gold, brick })
+  const bays = new T.BufferGeometry()
+  bays.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  bays.setAttribute('uv', new T.Float32BufferAttribute(coords, 2))
+  bays.setIndex(indices)
+  bays.computeVertexNormals()
+  scene.add(new T.Mesh(bays, lit(shelfArt())))
   for (let [m, matrices] of batches) {
     const mesh = new T.InstancedMesh(boxGeo, m, matrices.length)
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
     scene.add(mesh)
   }
-  return { eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
+  return { rack, eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
 }
