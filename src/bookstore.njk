@@ -15,7 +15,7 @@ permalink: /bookstore/2026/
   <meta property="og:url" content="{{ site }}{{ page.url }}">
   <meta property="og:description" content="Step inside a snowy Denver bookshop and browse Drew Coffman’s 2026 reading shelf.">
   <meta property="og:image" content="{{ site }}/store/preview.jpg">
-  <meta property="og:image:alt" content="Drew’s 2026 books on wooden shelves between a snowy window and the checkout desk.">
+  <meta property="og:image:alt" content="Drew’s 2026 books displayed face-out on a wooden bookcase beneath the bookstore’s timber beams.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/images/favicon.ico">
   <link rel="stylesheet" href="/store/shop.css">
@@ -45,9 +45,9 @@ permalink: /bookstore/2026/
   <nav id="console" aria-label="Bookstore navigation">
     <button id="catalog" aria-haspopup="dialog"><span class="icon">▥</span> Catalog</button>
     <div id="route">
-      <button id="left" aria-label="Previous view">◀</button>
+      <button id="left" aria-label="Previous view">←</button>
       <button id="place" title="Return to the bookshelf" aria-live="polite">Bookshelf</button>
-      <button id="right" aria-label="Next view">▶</button>
+      <button id="right" aria-label="Next view">→</button>
     </div>
     <button id="pick"><span class="icon">✦</span> Surprise me</button>
   </nav>
@@ -59,7 +59,7 @@ permalink: /bookstore/2026/
   <div id="filters">
     <button data-filter="" aria-pressed="true">All books</button>
     <button data-filter="★" aria-pressed="false">★ Life-Changing</button>
-    <button data-filter="❤" aria-pressed="false">♥ Liked</button>
+    <button data-filter="❤" aria-pressed="false">♥ Loved it</button>
   </div>
   <div id="titles">
   {% for g in library.years %}{% if g.kind == 'books' and g.year == '2026' %}

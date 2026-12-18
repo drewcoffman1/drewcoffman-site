@@ -66,7 +66,7 @@ function show(i, animate = false) {
   $('full').href = b.a.href
   $('number').textContent = 'Book ' + (active + 1) + ' of ' + books.length
   $('jacket').firstElementChild.src = b.img.src
-  const rating = b.badge === '★' ? '★ Life-Changing' : b.badge ? '♥ Liked' : ''
+  const rating = b.badge === '★' ? '★ Life-Changing' : b.badge ? '♥ Loved it' : ''
   $('jacket').lastElementChild.textContent = rating
   $('rating').textContent = rating
   $('prose').replaceChildren(b.review.cloneNode(true))
@@ -217,6 +217,8 @@ function fallback() {
 async function init() {
   const T = await import('three')
   const { furnish } = await import('./room.js')
+  const { loadMaterials } = await import('./textures.js')
+  await loadMaterials()
   const canvas = $('scene')
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -244,15 +246,16 @@ async function init() {
   const aim = () => target.set(0, 0, -5)
     .applyEuler(head.set(gaze.y, -straight - gaze.x, 0))
     .add(room.eyes)
+  const narrow = () => cam.aspect < 0.74
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
     // Each pose gives the eye position, point of interest and vertical field of view.
     const locations = [
       [-0.94, 1.87, portrait ? 6.75 : 5.75, -4.46, 1.54, 2.45, portrait ? 65 : 52],
-      [0, 2.47, 7, 0, 1.82, 0, Math.max(49, Math.min(58, 93 / ratio))],
+      [0, 1.71, 5.96, 0, 1.42, 1.32, Math.max(42, Math.min(55, 78 / ratio))],
       [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
-      [-0.8, 1.7, 1.04, portrait ? 1.93 : 0.73, 1.38, 5.85, portrait ? 78 : 57],
+      [-1.1, 1.65, 1.77, portrait ? 2.21 : 1.18, 1.25, 5.85, portrait ? 80 : 62],
     ]
     if (detail === 'aisle') {
       return {
@@ -262,7 +265,7 @@ async function init() {
       }
     }
     if (detail === 'magazines') {
-      const distance = Math.max(1.96, 0.38 + 1.34 / ratio)
+      const distance = Math.min(3.33, Math.max(1.96, 0.38 + 1.34 / ratio))
       return {
         pos: room.rack.localToWorld(new T.Vector3(0, 1.15, distance)),
         look: room.rack.localToWorld(new T.Vector3(0, 0.76, 0)),
@@ -274,8 +277,14 @@ async function init() {
       return { pos: room.eyes, look: aim().clone(), fov }
     }
     let [x, y, z, u, v, w, fov] = locations[view]
-    if (view === 1 && ratio < 1.25)
-      fov = Math.max(46, (2 * Math.atan(2.78 / (6.45 * ratio)) * 180) / Math.PI)
+    if (view === 1 && narrow()) {
+      y = v = 2.05
+      // Leave room for the top controls on short screens and below a safe area.
+      const margin = document.querySelector('.corners').offsetTop + 48
+      const halfHeight = 2.02 / Math.max(0.66, 1 - 2 * margin / canvas.clientHeight)
+      fov = 2 * Math.atan(Math.max(2.44, halfHeight, 1.09 / ratio) / 4.39) * 180 / Math.PI
+    } else if (view === 1 && ratio < 1.25)
+      fov = Math.max(46, (2 * Math.atan(2 / (4.39 * ratio)) * 180) / Math.PI)
     return { pos: new T.Vector3(x, y, z), look: new T.Vector3(u, v, w), fov }
   }
   function resize() {
@@ -285,6 +294,7 @@ async function init() {
     renderer.setPixelRatio(Math.min(1.8, devicePixelRatio))
     renderer.setSize(w, h, false)
     cam.aspect = w / h
+    room.arrange(narrow())
     if (transition) {
       transition.end = layout()
       cam.updateProjectionMatrix()
@@ -504,7 +514,6 @@ async function init() {
       room.bell.position.y = -0.022 * Math.sin(press * Math.PI)
     }
     room.volumes.forEach((vol, i) => {
-      vol.userData.home ??= vol.position.clone()
       const home = vol.userData.home
       if (i === selected?.index) {
         const part = Math.max(0, Math.min(1, (now - selected.start) / 480))

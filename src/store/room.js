@@ -1,34 +1,24 @@
 import * as T from 'three'
 import { brickwork, interior } from './interior.js'
 import { shelfArt } from './shelfart.js'
+import { plant } from './greenery.js'
+import { carpet } from './carpet.js'
+import { loft } from './loft.js'
+import { stair } from './stair.js'
 import { winterWindow } from './window.js'
 import * as props from './props.js'
 import {
-  surface,
+  timber,
+  photo,
   painted,
-  plaque,
-  rug,
+  placard,
   rand,
   clockFace,
 } from './textures.js'
 
-export function furnish(scene, books) {
-  const targets = [],
-    volumes = []
-  const add = (object, x, y, z) => {
-    scene.add(object)
-    object.position.set(x, y, z)
-    return object
-  }
-  const basic = (map) => new T.MeshBasicMaterial({ map })
-  const lit = (map) => new T.MeshLambertMaterial({ map })
-  const wood = lit(surface('#884421')),
-    trim = lit(surface('#be7440')),
-    post = lit(surface('#924a24', true)),
-    dark = lit(surface('#4c2419')),
-    gold = new T.MeshLambertMaterial({ color: '#e9a949' })
-  const boxGeo = new T.BoxGeometry(),
-    face = new T.PlaneGeometry()
+// Batch repeated boards per material, so the two display sizes can be swapped
+// independently of the rest of the room when a device rotates.
+function woodwork(group, boxGeo) {
   const batches = new Map()
   function box(x, y, z, w, h, d, m, angle = 0) {
     if (!batches.has(m)) batches.set(m, [])
@@ -39,6 +29,36 @@ export function furnish(scene, books) {
         .setPosition(x, y, z),
     )
   }
+  function finishBoxes() {
+    for (const [m, matrices] of batches) {
+      const mesh = new T.InstancedMesh(boxGeo, m, matrices.length)
+      matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+      group.add(mesh)
+    }
+  }
+  return { box, finishBoxes }
+}
+
+export function furnish(scene, books) {
+  const targets = [],
+    volumes = []
+  const add = (object, x, y, z) => {
+    scene.add(object)
+    object.position.set(x, y, z)
+    return object
+  }
+  const basic = (map) => new T.MeshBasicMaterial({ map })
+  const wood = timber('#e7c8aa'),
+    trim = timber('#fff2d9'),
+    post = timber('#ffe0bd', true),
+    dark = timber('#745747'),
+    casewood = timber('#896a59'),
+    stile = timber('#9e795f', true),
+    gold = new T.MeshPhongMaterial({ color: 0xb2884f, specular: 0xffe6ab }),
+    iron = new T.MeshLambertMaterial({ color: 0x2b2a23 })
+  const boxGeo = new T.BoxGeometry(),
+    face = new T.PlaneGeometry()
+  const { box, finishBoxes } = woodwork(scene, boxGeo)
   function plane(x, y, z, w, h, m) {
     const part = add(new T.Mesh(face, m), x, y, z)
     part.scale.set(w, h, 1)
@@ -78,162 +98,53 @@ export function furnish(scene, books) {
     return source
   }
   scene.background = new T.Color(0x30150d)
-  scene.fog = new T.FogExp2(0x432317, 0.024)
-  scene.add(new T.HemisphereLight(0xffe8ce, 0xb67866, 1.06))
-  add(new T.DirectionalLight(0xffdfc1, 1.08), -2, 6, 5)
-  const carpet = painted(
-    256,
-    256,
-    (c) => {
-      c.fillStyle = '#1e5140'
-      c.fillRect(0, 0, 256, 256)
-    },
-    42,
-  )
-  carpet.wrapS = carpet.wrapT = T.RepeatWrapping
-  carpet.repeat.set(14, 15)
-  plane(3.5, 0, 8, 24, 20, lit(carpet)).rotation.x = -Math.PI / 2
-  plane(0, 0.008, 2.86, 6.3, 3.93, lit(rug())).rotation.x = -Math.PI / 2
+  scene.fog = new T.FogExp2(0x664836, 0.015)
+  scene.add(new T.HemisphereLight(0xfff2df, 0xa98973, 1.25))
+  add(new T.DirectionalLight(0xfff3df, 0.78), -2, 6, 5)
+  const fixtures = []
+  // The room continues behind the freestanding year display.
   const brick = brickwork()
-  const frontWall = add(new T.Mesh(new T.PlaneGeometry(18, 5.4), brick), 0, 2.7, -0.14)
-  const uv = frontWall.geometry.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 18, uv.getY(i) * 5.4)
-  box(0, 5.4, 3, 18, 0.2, 9, dark)
-  for (let z = 0; z <= 7.5; z += 1.5) box(0, 5.15, z, 18, 0.28, 0.22, wood)
-  for (let x of [-7, -3.4, 0, 3.4, 7]) box(x, 5.01, 3, 0.22, 0.28, 9, dark)
-  // Opaline pendants above the aisle
-  for (const x of [-1.06, 1.06]) {
-    const z = 3.84
-    box(x, 4.81, z, 0.018, 0.94, 0.018, gold)
-    for (const [y, r1, r2, h, m] of [
-      [4.46, 0.046, 0.185, 0.14, gold],
-      [4.378, 0.185, 0.25, 0.04, dark],
-      [4.26, 0.245, 0.14, 0.2, new T.MeshBasicMaterial({ color: '#ffda91' })],
-      [4.14, 0.142, 0.06, 0.05, gold],
-    ]) {
-      add(new T.Mesh(new T.CylinderGeometry(r1, r2, h, 12), m), x, y, z)
-    }
-    light(x, 4.18, z + 0.19, 0.85, 2.5, '#ffcb76', 1.46)
+  for (const x of [-5.86, 5.86]) {
+    const wall = add(new T.Mesh(new T.PlaneGeometry(6.3, 5.4), brick), x, 2.7, -0.14)
+    const uv = wall.geometry.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6.3, uv.getY(i) * 5.4)
   }
+  plane(0, 2.67, -2.85, 8.2, 5.46, basic(photo('aisle')))
+  box(0, 4.98, -1.35, 6.2, 0.39, 3, wood)
+  box(0, 4.57, -0.1, 6.8, 0.42, 0.35, wood)
+  loft({ add, box, plane, halo, wood, trim, post, dark, gold, light })
   box(-7.1, 2.65, 3.25, 0.2, 5.3, 8.6, wood)
   for (let z = 0; z < 7; z += 1.32)
     box(-6.97, 2.65, z, 0.15, 5.3, 0.18, trim)
-  for (let y of [0.11, 0.97, 4.44, 4.55, 4.85])
-    box(0, y, -0.04, 16, 0.09, 0.24, wood)
-  for (let x = -7; x <= 7; x += 0.35)
-    box(x, 0.51, -0.061, 0.34, 0.89, 0.08, post)
+  for (const x of [-4.88, 4.88]) {
+    box(x, 0.44, -0.07, 4.2, 0.88, 0.12, casewood)
+    box(x, 0.89, -0.012, 4.28, 0.05, 0.15, wood)
+  }
   const win = winterWindow(T)
   add(win.group, -4.74, 2.43, 0)
-  // Draw the surrounding books in one batch. Each bay samples a different
-  // part of the atlas, inset to prevent neighboring tiles bleeding into it.
-  const vertices = [], coords = [], indices = []
-  const recent = []
-  function shelf(x, y, z, w, h, angle = 0) {
-    const start = vertices.length / 3
-    const display = rand() < 0.36
-    let tile = display ? 20 + Math.floor(rand() * 12) : Math.floor(rand() * 20)
-    while (recent.includes(tile)) tile = (tile + 5) % 32
-    recent.push(tile)
-    if (recent.length > 12) recent.shift()
-    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-      const offset = w * (u - 0.5)
-      vertices.push(x + offset * Math.cos(angle), y + (v - 0.5) * h, z - offset * Math.sin(angle))
-      coords.push(((tile % 4) * 512 + 3 + 506 * u) / 2048,
-        ((7 - Math.floor(tile / 4)) * 256 + 3 + 250 * v) / 2048)
-    }
-    indices.push(start, start + 1, start + 2, start, start + 2, start + 3)
+  const { shelf, finish } = shelfArt(scene)
+  for (const x of [-2.82, 2.82]) {
+    box(x, 2.38, 0.17, 0.346, 4.76, 0.365, post)
+    box(x, 0.14, 0.17, 0.382, 0.28, 0.41, dark)
+    box(x, 4.46, 0.17, 0.37, 0.4, 0.387, iron)
+    for (const y of [0.6, 2.22, 3.98, 4.35, 4.58])
+      box(x, y, 0.366, 0.047, 0.047, 0.039, iron)
+    stacks(x < 0 ? -2.31 : 2.31, -1.39, x < 0 ? Math.PI/2 : -Math.PI/2, 2, 2.66, 6)
   }
-  function stack(x, y, w, h, z) {
-    shelf(x, y, z, w, h)
-    box(x, y - h / 2, z - 0.08, w, 0.06, 0.25, wood)
-    box(x, y - h / 2 + 0.025, z + 0.055, w, 0.012, 0.025, trim)
-  }
-  function pilaster(x, h, z) {
-    box(x, h / 2, z, 0.17, h, 0.17, post)
-    for (let offset of [-0.057, 0.057])
-      box(x + offset, h / 2, z + 0.09, 0.018, h, 0.018, trim)
-    for (let y of [0.14, h - 0.15]) {
-      box(x, y, z, 0.24, 0.23, 0.22, wood)
-      for (let o of [-0.12, 0.12]) box(x, y + o, z, 0.255, 0.035, 0.24, trim)
-    }
-  }
-  for (let x of [-6.52, -2.94, 2.94, 6.55]) {
-    box(x, 2.2, 0.05, 0.98, 4.4, 0.32, dark)
-    for (let i = 0; i < 9; i++) stack(x, 0.4 + i * 0.466, 0.91, 0.46, 0.24)
-    pilaster(x - 0.48, 4.4, 0.26)
-    pilaster(x + 0.48, 4.4, 0.26)
-    box(x, 4.4, 0.21, 1.2, 0.12, 0.45, wood)
-  }
-  // The face-out display is sized from the year's archive.
-  const rows = Math.ceil(books.length / 8),
-    step = 2.69 / rows
-  const backing = basic(
-    painted(
-      1024,
-      256,
-      (c, w, h) => {
-        const g = c.createLinearGradient(0, 0, 0, h)
-        g.addColorStop(0, '#1c0b05')
-        g.addColorStop(0.34, '#733818')
-        g.addColorStop(0.9, '#45200f')
-        g.addColorStop(1, '#100403')
-        c.fillStyle = g
-        c.fillRect(0, 0, w, h)
-        for (let x = 0; x < w; x += 64) {
-          c.fillStyle = '#12060066'
-          c.fillRect(x, 0, 4, h)
-        }
-      },
-      13,
-    ),
-  )
-  box(0, 1.62, 0.04, 4.86, 3.24, 0.24, dark)
-  for (let x of [-2.45, 2.45]) pilaster(x, 3.32, 0.44)
-  for (let i = 0; i <= rows; i++) {
-    const y = 0.49 + i * step
-    box(0, y - 0.04, 0.34, 4.85, 0.09, 0.51, wood)
-    box(0, y, 0.59, 4.8, 0.018, 0.032, trim)
-    box(0, y - 0.062, 0.6, 4.81, 0.008, 0.01, gold)
-    if (i < rows) plane(0, y + step / 2, 0.18, 4.8, step, backing)
-  }
-  for (let x of [-1.8, -0.6, 0.6, 1.8]) {
-    box(x, 0.228, 0.39, 1.17, 0.34, 0.35, wood)
-    box(x, 0.228, 0.58, 1.04, 0.24, 0.04, dark)
-    box(x, 0.228, 0.603, 0.975, 0.197, 0.02, wood)
-    box(x, 0.228, 0.626, 0.22, 0.059, 0.033, gold)
-  }
-  for (let [y, w, h, d, m] of [
-    [0.04, 5.1, 0.085, 0.74, dark],
-    [3.2, 5.11, 0.09, 0.7, trim],
-    [3.29, 5.28, 0.12, 0.77, wood],
-    [3.36, 5.4, 0.04, 0.8, trim],
-  ])
-    box(0, y, 0.32, w, h, d, m)
-  box(0, 3.92, 0.09, 4.95, 1.16, 0.48, dark)
-  box(0, 3.91, 0.34, 4.76, 1.02, 0.1, trim)
-  plane(
-    0,
-    3.91,
-    0.402,
-    4.63,
-    0.913,
-    basic(plaque('The Books of 2026')),
-  )
-  for (let x of [-2.49, 2.49]) {
-    box(x, 3.94, 0.44, 0.085, 0.76, 0.13, gold)
-    box(x, 3.86, 0.59, 0.14, 0.1, 0.38, dark)
-    box(
-      x,
-      4,
-      0.72,
-      0.185,
-      0.34,
-      0.185,
-      new T.MeshBasicMaterial({ color: 0xffe5a5 }),
-    )
-    for (let y of [3.82, 4.18]) box(x, y, 0.72, 0.26, 0.06, 0.26, wood)
-    light(x, 4, 0.94, 1.8, 2.65, '#ffb650', 1.48)
-  }
+  stacks(-6.51, 0.28, 0, 1, 0.98, 7)
+  stacks(-2.99, 0.67, 0, 1, 0.96, 6)
+  stacks(2.84, 0.48, 0, 1, 0.86, 5)
+  stacks(6.49, 0.12, 0, 1, 1.08, 8)
+
+  const z = 1.32
+  const backing = basic(painted(256, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, '#0f0907')
+    g.addColorStop(0.56, '#41271a')
+    g.addColorStop(1, '#1e120b')
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+  }, 8))
   const loader = new T.TextureLoader()
   const edge = basic(
     painted(64, 128, (c, w, h) => {
@@ -246,53 +157,115 @@ export function furnish(scene, books) {
   const tags = ['Loved it', 'Life-Changing'].map((title, i) =>
     basic(
       painted(i ? 392 : 256, 80, (c, w, h) => {
-        c.fillStyle = i ? '#ffce67' : '#fff4c8'
+        c.fillStyle = i ? '#f6da7b' : '#fff7dd'
         c.fillRect(0, 0, w, h)
-        c.fillStyle = '#6e2415'
+        c.fillStyle = i ? '#452a12' : '#7c2723'
         c.textAlign = 'center'
-        c.font = 'bold italic 44px Georgia'
+        c.font = 'italic bold 45px Times New Roman'
         c.fillText((i ? '★ ' : '♥ ') + title, w / 2, 54, w - 17)
       }),
     ),
   )
-  books.forEach((book, i) => {
-    const row = Math.floor(i / 8),
-      count = Math.min(8, books.length - row * 8)
-    const x = ((i % 8) - (count - 1) / 2) * 0.582,
-      y = 0.5 + (rows - 1 - row) * step
-    const width = Math.min(0.488, step * 0.54) * (0.956 + rand() * 0.062),
-      height = width * 1.5
-    const vol = add(new T.Group(), x, y + height / 2, 0.46)
+  const sign = basic(placard('The Books of 2026'))
+  const displayPlant = add(plant(7), -1.49, 2.183, z - 0.2)
+  displayPlant.scale.setScalar(0.61)
+  light(-1.09, 2.94, 1.99, 1.12, 2.92, '#ffe8bb')
+  light(1.12, 2.81, 1.97, 1.32, 2.68, '#ffeac8')
+  // Reuse the jackets, shelf cards and click targets across both arrangements.
+  const copies = books.map((book, i) => {
+    const vol = add(new T.Group(), 0, 0, 0)
     const image = loader.load(book.img.src)
     image.colorSpace = T.SRGBColorSpace
     image.anisotropy = 4
-    const jacket = basic(image)
-    const cover = new T.Mesh(boxGeo, [edge, dark, edge, edge, jacket, dark])
-    cover.scale.set(width, height, 0.103)
+    const cover = new T.Mesh(boxGeo, [edge, dark, edge, edge, basic(image), dark])
     vol.add(cover)
     vol.rotation.x = -0.08
     volumes.push(vol)
     targets.push({ object: cover, label: book.title, index: i })
+    let tag
     if (book.badge) {
-      const tag = plane(
-        x + 0.026,
-        y - 0.036,
-        0.626,
-        book.badge === '★' ? 0.49 : 0.32,
-        0.1,
-        tags[book.badge === '★' ? 1 : 0],
-      )
+      const star = book.badge === '★'
+      tag = plane(0, 0, 0, star ? 0.372 : 0.242, 0.076, tags[star ? 1 : 0])
       tag.rotation.z = (rand() - 0.5) * 0.18
       targets.push({ object: tag, label: book.title, index: i })
     }
+    return { vol, cover, tag, size: 0.902 + rand() * 0.105 }
   })
-  if (books.length % 8 === 6) {
-    for (let x of [-2.04, 2.04]) stack(x, 0.89, 0.53, 0.73, 0.36)
+  function bookcase(compact) {
+    const group = new T.Group()
+    scene.add(group)
+    const { box, finishBoxes } = woodwork(group, boxGeo)
+    const columns = compact ? 4 : 8
+    const rows = Math.max(1, Math.ceil(books.length / columns))
+    const span = columns * 0.43
+    const height = compact ? 3.24 : 1.86
+    const step = height / rows
+    const top = 0.25 + height
+    box(0, top / 2, z - 0.28, span + 0.05, top, 0.066, dark)
+    box(0, 0.116, z - 0.09, span - 0.08, 0.228, 0.41, dark)
+    box(0, 0.178, z + 0.126, span - 0.01, 0.098, 0.035, casewood)
+    for (const x of compact ? [-0.86, 0.86] : [-1.72, 0, 1.72]) {
+      box(x, top - (height + 0.08) / 2, z - 0.058, 0.057, height + 0.08, 0.497, stile)
+      box(x, top - (height + 0.08) / 2, z + 0.194, 0.062, height + 0.08, 0.009, casewood)
+    }
+    for (let row = 0; row <= rows; row++) {
+      const y = 0.25 + row * step
+      box(0, y - 0.027, z - 0.042, span + 0.02, 0.054, 0.44, casewood)
+      box(0, y - 0.005, z + 0.18, span + 0.015, 0.011, 0.016, wood)
+      if (row < rows) group.add(plane(0, y + step / 2, z - 0.235, span - 0.024, step, backing))
+    }
+    box(0, top + 0.025, z - 0.039, span + 0.13, 0.063, 0.565, casewood)
+    box(0, top + 0.06, z - 0.039, span + 0.14, 0.019, 0.567, wood)
+    group.add(pool(0, z, span * 1.82, 1.75), pool(0, z, span * 1.56, 1.24))
+    const hanging = top + (compact ? 0.39 : 0.45)
+    const scale = compact ? 0.86 : 1
+    for (const side of [-1, 1]) {
+      const x = side * 0.86 * scale
+      box(x, (4.65 + hanging) / 2, z + 0.034, 0.009, 4.65 - hanging, 0.009, iron)
+      box(x, hanging + 0.253 * scale, z + 0.034, 0.041, 0.058, 0.025, iron)
+    }
+    box(0, hanging, z + 0.034, 2.17 * scale, 0.511 * scale, 0.08, dark)
+    box(0, hanging, z + 0.075, 2.126 * scale, 0.47 * scale, 0.012, wood)
+    group.add(plane(0, hanging, z + 0.083, 2.08 * scale, 0.427 * scale, sign))
+    if (books.length % columns === columns - 2) {
+      const filler = shelfArt(group)
+      const h = Math.min(0.43, step * 0.78)
+      for (const side of [-1, 1])
+        filler.shelf(side * (span / 2 - 0.235), 0.25 + h / 2, z - 0.046, 0.38, h, 0, true)
+      filler.finish()
+    }
+    const placements = copies.map(({ size }, i) => {
+      const row = Math.floor(i / columns)
+      const count = Math.min(columns, books.length - row * columns)
+      const x = (i % columns - (count - 1) / 2) * 0.429
+      const y = 0.258 + (rows - row - 1) * step
+      const width = Math.min(0.357, step * 0.56) * size
+      box(x, y + width / 3, z - 0.077, width * 0.4, width * 0.75, 0.06, dark)
+      return { x, y, width }
+    })
+    finishBoxes()
+    return { group, placements }
   }
-  pool(0, 0.55, 10, 1.13)
+  const wide = bookcase(false), tall = bookcase(true)
+  let current
+  function arrange(compact) {
+    const layout = compact ? tall : wide
+    if (layout === current) return
+    current = layout
+    tall.group.visible = compact
+    wide.group.visible = displayPlant.visible = !compact
+    copies.forEach(({ vol, cover, tag }, i) => {
+      const { x, y, width } = layout.placements[i]
+      cover.scale.set(width, width * 1.5, 0.073)
+      vol.position.set(x, y + width * 0.75, z + 0.03)
+      vol.userData.home = vol.position.clone()
+      if (tag) tag.position.set(x + 0.008, y - 0.034, z + 0.198)
+    })
+  }
+
   // Reading nook
   const chair = add(props.armchair(T), -4.22, 0, 3.58)
-  chair.lookAt(-0.86, 0, 0.5)
+  chair.lookAt(-0.54, 0, z)
   chair.scale.setScalar(1.25)
   // The cushion top is at local y = 0.55. Place the eyes above its centre.
   const eyes = chair.localToWorld(new T.Vector3(0, 1.15, 0.09))
@@ -315,20 +288,7 @@ export function furnish(scene, books) {
   const rim = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.16, 48), dark)
   rim.rotation.x = Math.PI / 2
   add(rim, 4.24, 3.28, -0.063)
-  // Velvet stair runner, with brass rods at each riser
-  for (let i = 0; i < 13; i++) {
-    const x = 3.42 + i * 0.276,
-      h = 0.2 * (i + 1)
-    box(x, h / 2, 0.43, 0.28, h, 1, dark)
-    box(x, h, 0.43, 0.31, 0.052, 1.08, trim)
-    box(x, h + 0.032, 0.43, 0.31, 0.013, 0.57, dark)
-    box(x + 0.115, h + 0.054, 0.43, 0.024, 0.022, 0.65, gold)
-    box(x, h + 0.42, 0.89, 0.063, 0.86, 0.063, post)
-    box(x, h + 0.65, 0.89, 0.088, 0.07, 0.085, trim)
-  }
-  box(5.06, 2.25, 0.89, 4.53, 0.12, 0.14, wood, 0.627)
-  box(3.39, 0.64, 0.89, 0.18, 1.28, 0.175, wood)
-  add(new T.Mesh(new T.SphereGeometry(0.13, 10, 8), gold), 3.39, 1.32, 0.89)
+  stair({ add, box, pool, wood, trim, dark, post, gold })
   const { desk, lamp: banker, bulb, computer, bell, returns } = props.desk(T)
   add(desk, 4.04, 0, 1.87)
   desk.rotation.y = -0.24
@@ -355,38 +315,31 @@ export function furnish(scene, books) {
         dx ? length : depth, h, dx ? depth : length, m)
     }
     const width = span / count
+    fixtures.push([x, z, span, 0.34, angle])
     pool(x, z, dx ? span * 1.5 : 1.8, dx ? 1.8 : span * 1.5, 0x110805, 0.75)
-    const top = 0.26 + rows * 0.47
+    const top = 0.16 + rows * 0.414
     rail(0, top / 2, -0.12, span, top, 0.23, dark)
-    rail(0, 0.13, 0, span, 0.26, 0.36, wood)
-    rail(0, top + 0.04, 0, span + 0.08, 0.16, 0.44, wood)
-    rail(0, top + 0.13, 0, span + 0.1, 0.035, 0.48, trim)
+    rail(0, 0.08, 0, span, 0.16, 0.36, wood)
+    rail(0, top + 0.04, 0, span + 0.08, 0.086, 0.44, casewood)
+    rail(0, top + 0.092, 0, span + 0.1, 0.014, 0.46, casewood)
     for (let i = 0; i <= count; i++) {
       const u = i * width - span / 2
-      rail(u, top / 2, 0, 0.105, top, 0.32, post)
-      rail(u, top / 2, 0.17, 0.038, top, 0.025, trim)
+      rail(u, top / 2, 0, 0.051, top, 0.345, stile)
+      rail(u, top / 2, 0.17, 0.043, top, 0.015, stile)
     }
     for (let r = 0; r < rows; r++) {
-      const y = 0.26 + r * 0.47
-      rail(0, y, 0, span, 0.055, 0.27, wood)
-      rail(0, y + 0.02, 0.14, span, 0.012, 0.015, trim)
+      const y = 0.16 + r * 0.414
+      rail(0, y, 0, span, 0.034, 0.294, casewood)
+      rail(0, y + 0.012, 0.15, span, 0.007, 0.014, wood)
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5) * width - span / 2
-        shelf(x + dx * u, y + 0.24, z + dz * u, width - 0.08, 0.45, angle)
+        shelf(x + dx * u, y + 0.207, z + dz * u, width - 0.038, 0.396, angle)
       }
     }
   }
   const rack = interior({ add, box, plane, pool, halo, light, stacks, wood, trim, dark, post, gold, brick })
-  const bays = new T.BufferGeometry()
-  bays.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  bays.setAttribute('uv', new T.Float32BufferAttribute(coords, 2))
-  bays.setIndex(indices)
-  bays.computeVertexNormals()
-  scene.add(new T.Mesh(bays, lit(shelfArt())))
-  for (let [m, matrices] of batches) {
-    const mesh = new T.InstancedMesh(boxGeo, m, matrices.length)
-    matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
-    scene.add(mesh)
-  }
-  return { rack, eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
+  carpet(scene, fixtures)
+  finish()
+  finishBoxes()
+  return { arrange, rack, eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
 }

@@ -3,13 +3,15 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
+import { photo } from './textures.js'
+
 const PI = Math.PI
 const brass = '#d8a055'
 const rim = '#ffda80'
 const bronze = '#865126'
-const walnut = '#8e4929'
-const carved = '#b56832'
-const dark = '#47211b'
+const walnut = '#ac8869'
+const carved = '#e0b889'
+const dark = '#654536'
 const cache = new WeakMap()
 
 function materials(T) {
@@ -39,16 +41,10 @@ function materials(T) {
     map.needsUpdate = true
     return map
   }
-  const wood = texture(128, (x, y, noise) => {
-    const warp =
-      Math.sin(2 * PI * x + Math.sin(y * 4 * PI)) + Math.sin(6 * PI * x) * 0.35
-    const v =
-      193 +
-      21 * Math.sin(y * 30 * PI + warp) +
-      14 * Math.cos(y * 84 * PI + warp * 2) +
-      25 * noise
-    return [v, v, v, 255]
-  })
+  const wood = photo('fir').clone()
+  wood.colorSpace = T.NoColorSpace
+  wood.wrapS = wood.wrapT = T.MirroredRepeatWrapping
+  wood.repeat.set(1, 0.48)
   const leather = texture(128, (x, y, noise) => {
     const v =
       177 +
@@ -193,7 +189,7 @@ export function armchair(T) {
     T,
     'Oxblood reading chair',
   )
-  const red = '#9e352b',
+  const red = '#8c3823',
     welt = '#ba5038'
   shadow(0, 0, 1.84, 1.68)
   for (const side of [-1, 1]) {
@@ -298,7 +294,7 @@ export function armchair(T) {
   const backZ = (x, y) => -0.176 + 0.319 * x * x - 0.148 * (y - 0.75)
   add(
     'hide',
-    '#ab392d',
+    '#984229',
     new T.PlaneGeometry(0.754, 0.698, 40, 36),
     [0, 0, 0],
     undefined,

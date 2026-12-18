@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { painted, surface } from './textures.js'
+import { painted, timber } from './textures.js'
 
 const editions = [
   ['Night Train', '#1c3642', '#ffe2a3', '#d14d34'],
@@ -71,9 +71,7 @@ export function displayTable() {
   const group = new T.Group()
   group.name = 'New arrivals'
   const batches = new Map()
-  const wood = new T.MeshPhongMaterial({
-    map: surface('#99522c'), specular: 0x502714, shininess: 22,
-  })
+  const wood = timber('#b78a71')
   const metal = new T.MeshPhongMaterial({
     color: 0xc58d46, specular: 0xffda88, shininess: 42,
   })

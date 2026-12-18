@@ -59,9 +59,8 @@ button {
   content: '';
   pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 49%, #18070980 108%),
-    repeating-linear-gradient(transparent 0px 2px, #1a08070a 2px 3px);
-  box-shadow: inset 0 0 36px #18080c88;
+    linear-gradient(0deg, #0912076e, transparent 18%),
+    radial-gradient(ellipse at center, transparent 54%, #140c0842 104%);
   z-index: 1;
 }
 #loading {
@@ -88,13 +87,13 @@ button {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  color: #ffedc7;
-  background: #160f0bdb;
-  border: 1px solid #b89058aa;
+  color: #fffaf0;
+  background: #14231ed9;
+  border: 1px solid #f2e7cd6b;
   padding: 0 15px;
   min-height: 42px;
   font:
-    13px Plex,
+    12px Plex,
     monospace;
   text-decoration: none;
   box-shadow: 0 2px 4px #0006;
@@ -125,50 +124,44 @@ button {
   gap: 10px;
 }
 #console {
-  background:
-    repeating-linear-gradient(178deg, #34170833 0 1px, transparent 2px 5px),
-    linear-gradient(#a06a36, #573119 10%, #32190f 85%, #180e0b);
-  border-top: 3px ridge #906438;
-  padding: 12px max(22px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 12px #0008;
+  color: #293829;
+  background: #f3efdf;
+  border-top: 1px solid #392d1f;
+  padding: 8px max(22px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom));
   z-index: 3;
 }
 #console button {
-  font:
-    bold 16px Georgia,
-    serif;
-  color: #ffe2a8;
-  text-shadow: 1px 2px #180905;
-  border: 3px outset #916436;
-  background: linear-gradient(#814a27, #472312);
-  box-shadow:
-    0 0 0 1px #1b0d04,
-    0 2px 5px #180800;
+  font: 17px Georgia, serif;
   min-width: 46px;
-  border-radius: 3px;
 }
 #console > button {
-  width: 158px;
+  width: 145px;
 }
-#console button:hover,
+#console button:hover {
+  color: #7d2f17;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .corners > *:hover {
-  color: #fff8d4;
-  filter: brightness(1.2);
-}
-#console button:active {
-  border-style: inset;
+  background: #101f17;
 }
 #route #place {
-  background: #16352b;
-  border: 3px ridge #a97d40;
-  font: small-caps bold 18px Georgia;
-  letter-spacing: 0.06em;
-  width: 215px;
+  font: italic 21px Georgia, serif;
+  width: 166px;
+}
+#route #left, #route #right {
+  font-size: 25px;
 }
 .icon {
-  font-size: 20px;
-  margin-right: 6px;
+  font-size: 18px;
+  margin-right: 5px;
+}
+#hint {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 4px #050700, 0 0 12px #050700;
 }
 dialog {
   border: 1px solid #a97734;
@@ -421,10 +414,10 @@ article i {
   gap: 4px;
 }
 #actions button, #stand {
-  background: #190f0bea;
-  border: 1px solid #ba915b;
+  background: #14231ee8;
+  border: 1px solid #f2e7cd99;
   padding: 0 clamp(8px, 2vw, 18px);
-  color: #fff1c6;
+  color: #fffaf0;
   font: italic clamp(15px, 2vw, 18px) Georgia, serif;
   box-shadow: 0 2px 5px #0005;
 }

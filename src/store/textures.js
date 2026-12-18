@@ -22,126 +22,49 @@ export function painted(w, h, draw, grain = 0) {
   map.anisotropy = 4
   return map
 }
-export function surface(color, vertical = false) {
-  return painted(
-    512,
-    512,
-    (c, w, h) => {
-      c.fillStyle = color
-      c.fillRect(0, 0, w, h)
-      if (vertical) {
-        c.translate(512, 0)
-        c.rotate(Math.PI / 2)
-      }
-      for (let i = 0; i < 1100; i++) {
-        let y = rand() * h
-        c.strokeStyle = rand() > 0.5 ? '#ffd18d14' : '#1606051b'
-        c.lineWidth = rand() * 3
-        c.beginPath()
-        for (let x = 0; x <= w; x += 8)
-          c.lineTo(
-            x,
-            y +
-              4 * Math.sin(x * 0.012 + y * 0.12) +
-              1.2 * Math.sin(y * 0.03 + x * 0.06),
-          )
-        c.stroke()
-      }
-      const tint = c.createLinearGradient(0, 0, 0, h)
-      tint.addColorStop(0, '#ffce8750')
-      tint.addColorStop(0.15, '#c2662420')
-      tint.addColorStop(0.8, '#280e0812')
-      tint.addColorStop(1, '#17060378')
-      c.fillStyle = tint
-      c.fillRect(0, 0, w, h)
-    },
-    18,
-  )
+
+const maps = new Map()
+export async function loadMaterials() {
+  const loader = new T.TextureLoader()
+  const names = ['shelves', 'spines', 'fir', 'denver', 'issues', 'aisle', 'brick', 'prints']
+  await Promise.all(names.map(async name => {
+    const map = await loader.loadAsync('/store/' + name + '.webp')
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    maps.set(name, map)
+  }))
 }
-export function plaque(title) {
-  return painted(
-    1536,
-    288,
-    (c, w, h) => {
-      let bg = c.createLinearGradient(0, 0, 0, h)
-      bg.addColorStop(0, '#15302a')
-      bg.addColorStop(0.46, '#284c38')
-      bg.addColorStop(1, '#10251c')
-      c.fillStyle = bg
-      c.fillRect(0, 0, w, h)
-      c.strokeStyle = '#e2ae5a'
-      for (let inset of [9, 22]) {
-        c.lineWidth = inset === 9 ? 5 : 2
-        c.strokeRect(inset, inset, w - 2 * inset, h - 2 * inset)
-      }
-      c.textAlign = 'center'
-      c.shadowColor = '#130d08'
-      c.shadowOffsetY = 5
-      c.shadowBlur = 3
-      c.fillStyle = '#ffe3a2'
-      c.font = 'bold 142px Georgia,serif'
-      c.fillText(title, w / 2, 190, 1160)
-      for (let x of [114, w - 114]) {
-        c.font = '82px Georgia'
-        c.fillText('✦', x, 160)
-        c.lineWidth = 3
-        c.beginPath()
-        c.moveTo(x, 42)
-        c.lineTo(x + 54, 133)
-        c.lineTo(x, 224)
-        c.lineTo(x - 54, 133)
-        c.closePath()
-        c.stroke()
-      }
-    },
-    16,
-  )
+export const photo = name => maps.get(name)
+
+export function timber(color, vertical = false) {
+  const map = photo('fir').clone()
+  map.wrapS = map.wrapT = T.MirroredRepeatWrapping
+  map.center.set(0.5, 0.5)
+  map.rotation = vertical ? Math.PI / 2 : 0
+  map.repeat.set(1, 0.45)
+  return new T.MeshPhongMaterial({
+    color, map, bumpMap: map, bumpScale: 0.007,
+    specular: 0x30251c, shininess: 17,
+  })
 }
-export function rug() {
-  return painted(
-    1024,
-    640,
-    (c, w, h) => {
-      c.fillStyle = '#872f21'
-      c.fillRect(0, 0, w, h)
-      function diamond(x, y, r, color) {
-        c.fillStyle = color
-        c.beginPath()
-        c.moveTo(x - r, y)
-        c.lineTo(x, y - r)
-        c.lineTo(x + r, y)
-        c.lineTo(x, y + r)
-        c.fill()
-      }
-      for (let i = 0; i < 9; i++)
-        for (let j = 0; j < 5; j++) {
-          let x = 128 + i * 96,
-            y = 128 + j * 96
-          diamond(x, y, 40, '#b86a38')
-          diamond(x, y, 35, '#233f34')
-          diamond(x, y, 20, '#bf8849')
-          diamond(x, y, 13, '#87342b')
-        }
-      for (let d of [10, 20, 53, 65, 76]) {
-        c.strokeStyle = d === 20 ? '#1d3934' : '#cc9d57'
-        c.lineWidth = d === 20 ? 14 : 5
-        c.strokeRect(d, d, w - 2 * d, h - 2 * d)
-      }
-      for (let x = 32; x < w; x += 32)
-        for (let y of [38, h - 38]) diamond(x, y, 9, '#edc484')
-      for (let y = 64; y < h - 42; y += 32)
-        for (let x of [38, w - 38]) diamond(x, y, 9, '#edc484')
-      for (let i = 0; i < 7; i++)
-        diamond(
-          w / 2,
-          h / 2,
-          184 - i * 27,
-          ['#bd8448', '#22362d', '#e1ac64', '#752e23'][i % 4],
-        )
-    },
-    55,
-  )
+
+// The store's hand-set directory cards in simple stained-oak frames.
+export function placard(title) {
+  return painted(1280, 256, (c, w, h) => {
+    const shade = c.createLinearGradient(0, 0, 0, h)
+    shade.addColorStop(0, '#ad8c6e')
+    shade.addColorStop(0.13, '#f1e5d0')
+    shade.addColorStop(0.93, '#f5ebd8')
+    shade.addColorStop(1, '#dfcba9')
+    c.fillStyle = shade
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#32221e'
+    c.textAlign = 'center'
+    c.font = '155px "Times New Roman", serif'
+    c.fillText(title, w / 2, 178, w - 100)
+  }, 17)
 }
+
 // A painted railway clock above the stairs.
 export function clockFace() {
   return painted(

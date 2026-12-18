@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { painted, rand } from './textures.js'
+import { photo, placard, rand } from './textures.js'
+import { plant } from './greenery.js'
 import { newsstand } from './newsstand.js'
 import { table as teaTable } from './props.js'
 import { displayTable } from './display.js'
@@ -9,32 +10,10 @@ import { displayTable } from './display.js'
 // Mortar and slightly irregular fired clay. Coordinates are in metres so courses
 // line up where the arch meets the piers.
 export function brickwork() {
-  const map = painted(1024, 1024, (c, w, h) => {
-    c.fillStyle = '#aa7958'
-    c.fillRect(0, 0, w, h)
-    for (let row = 0; row < 24; row++) {
-      for (let col = -1; col < 10; col++) {
-        const x = (col + (row % 2) / 2) * w / 10
-        const y = row * h / 24
-        const r = 1 + rand() * 3
-        c.fillStyle = 'hsl(' + (9 + rand() * 13) + ' 43% ' + (30 + rand() * 18) + '%)'
-        c.beginPath()
-        c.roundRect(x + 1.3, y + 1, 99.5, 40, r)
-        c.fill()
-        c.fillStyle = '#ffd4ae45'
-        c.fillRect(x + 3, y + 1, 96, 2)
-        c.fillStyle = '#3915086b'
-        c.fillRect(x + 2, y + 38, 98, 3)
-        for (let j = 0; j < 38; j++) {
-          c.fillStyle = j % 2 ? '#f7d3a116' : '#220e0918'
-          c.fillRect(x + 4 + rand() * 81, y + 3 + rand() * 31, rand() * 15, rand() * 6)
-        }
-      }
-    }
-  }, 44)
+  const map = photo('brick')
   map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(1 / 3.6, 1 / 3.6)
-  return new T.MeshLambertMaterial({ map })
+  map.repeat.set(1 / 1.76, 1 / 1.76)
+  return new T.MeshLambertMaterial({ map, bumpMap: map, bumpScale: 0.014 })
 }
 
 function archway(add, brick, box, trim, dark) {
@@ -73,26 +52,22 @@ function archway(add, brick, box, trim, dark) {
   }
 }
 
-function lettering(title, green) {
-  return painted(768, 180, (c, w, h) => {
-    const ink = green ? '#ffe7ad' : '#421f14'
-    c.fillStyle = green ? '#1a4338' : '#f6d29b'
-    c.fillRect(0, 0, w, h)
-    c.strokeStyle = ink
-    c.strokeRect(12, 12, w - 24, h - 24)
-    c.fillStyle = ink
-    c.textAlign = 'center'
-    c.font = 'bold 97px Georgia,serif'
-    c.fillText(title, w / 2, 122, w - 82)
-  }, 13)
-}
-
 export function interior({ add, box, plane, pool, halo, light, stacks, wood, trim, dark, post, gold, brick }) {
+  function print(x, y, z, angle, index, size) {
+    const art = photo('prints').clone()
+    art.repeat.set(0.247, 0.494)
+    art.offset.set(0.0015 + (index % 4) / 4, 0.003 + (index < 4 ? 0.5 : 0))
+    const vertical = Math.abs(Math.sin(angle)) > 0.5
+    box(x, y, z, vertical ? 0.056 : size + 0.062, size + 0.062, vertical ? size + 0.062 : 0.056, dark)
+    const image = plane(x + Math.sin(angle) * 0.03, y, z + Math.cos(angle) * 0.03,
+      size, size, new T.MeshBasicMaterial({ map: art, color: '#edd8ba' }))
+    image.rotation.y = angle
+  }
   const iron = new T.MeshLambertMaterial({ color: 0x382219 })
   const ivory = new T.MeshBasicMaterial({ color: 0xffeac1 })
   const side = Math.PI / 2
   const back = Math.PI
-  function shingle(x, y, z, facing, text, width = 1.55, green = false, top = 4.91) {
+  function shingle(x, y, z, facing, text, width = 1.55, top = 4.91) {
     const vertical = Math.abs(Math.sin(facing)) > 0.5
     const h = width * 0.234
     for (let sign of [-1, 1]) {
@@ -101,7 +76,7 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
         0.013, top - y, 0.013, iron)
     }
     box(x, y, z, vertical ? 0.075 : width + 0.08, h + 0.08, vertical ? width + 0.08 : 0.075, wood)
-    const material = new T.MeshBasicMaterial({ map: lettering(text, green) })
+    const material = new T.MeshBasicMaterial({ map: placard(text) })
     for (let angle of [facing, facing + back]) {
       const panel = plane(x + Math.sin(angle) * 0.039, y, z + Math.cos(angle) * 0.039,
         width, h, material)
@@ -141,9 +116,20 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   stacks(-6.64, 4.04, side, 5, 6.12, 7)
   stacks(-4.84, 6.89, back, 3, 3.58, 6)
   stacks(5.22, 6.89, back, 2, 2.8, 7)
-  shingle(-6.13, 3.73, 3.29, side, 'Poetry', 1.55, true)
+  print(-6.62, 3.65, 1.93, side, 4, 0.93)
+  print(-6.62, 3.61, 4.81, side, 1, 0.85)
+  print(-6.62, 3.65, 5.86, side, 5, 0.93)
+  print(5.81, 3.68, 6.94, back, 3, 0.98)
+  print(4.69, 3.65, 6.94, back, 7, 0.92)
+  print(-2.94, 3.203, 0.7, 0, 6, 0.826)
+  print(2.87, 2.72, 0.51, 0, 2, 0.72)
+  add(plant(24), -6.65, 3.16, 2.83).rotation.y = side
+  add(plant(45), 4.14, 3.16, 6.89).rotation.y = back
+  add(plant(59), -4.05, 2.745, 6.89).rotation.y = back
+  add(plant(42), 6.43, 3.57, 0.14)
+  shingle(-6.13, 3.53, 3.46, side, 'Poetry', 1.35)
   shingle(-4.78, 3.7, 6.51, back, 'History')
-  shingle(5.18, 3.96, 6.51, back, 'Travel', 1.45, true)
+  shingle(5.18, 4.42, 6.51, back, 'Travel', 1.35)
 
   box(0, 5.4, 12.6, 14.4, 0.21, 10.2, dark)
   box(0, 2.65, 17.25, 14.4, 5.3, 0.25, post)
@@ -167,10 +153,12 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   stacks(-4.12, 16.89, back, 4, 4.85, 8)
   stacks(4.12, 16.89, back, 4, 4.85, 8)
   stacks(0, 16.89, back, 3, 3.37, 5)
-  box(0, 3.61, 17.05, 2.7, 1.39, 0.11, dark)
-  box(0, 3.61, 16.98, 2.59, 1.29, 0.04, gold)
-  const print = new T.MeshBasicMaterial({ map: mountainPrint() })
-  plane(0, 3.61, 16.94, 2.53, 1.23, print).rotation.y = back
+  print(0, 3.02, 16.89, back, 0, 1.32)
+  add(plant(5), -1.16, 2.33, 16.89).rotation.y = back
+  add(plant(15), 2.91, 2.33, 10.52).rotation.y = -side
+  add(plant(22), -2.91, 2.33, 11.21).rotation.y = side
+  print(3.12, 3.15, 13.33, back, 4, 0.74)
+  print(-3.12, 3.15, 13.33, back, 1, 0.74)
   const seat = readingChair()
   for (const sign of [-1, 1]) {
     const chair = add(seat.clone(), sign * 0.93, 0, 15.6)
@@ -180,7 +168,7 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   }
   add(teaTable(T), 0, 0, 15.31).scale.setScalar(1.35)
   pool(0, 15.31, 1.8, 1.78)
-  shingle(0.24, 3.73, 12.15, back, 'Fiction', 1.52, true)
+  shingle(0.24, 3.73, 12.15, back, 'Fiction', 1.42)
   shingle(-4.83, 3.92, 8.83, back, 'Essays', 1.45)
   shingle(4.53, 3.92, 8.83, back, 'Biography', 1.8)
   const table = add(displayTable(), 0.96, 0, 10.7)
@@ -217,8 +205,8 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
     box(6.86, 3.04, 1.18 + i * 0.17, w, 0.9, w, thick ? wood : iron)
   }
   for (let z of [2.26, 4.99]) pendant(7.94, z, 2.14, 2.49)
-  shingle(8.1, 2.04, 3.54, -side, 'Art & Design', 1.76, true, 2.52)
-  shingle(5.68, 3.32, 1.49, 0, 'Second Floor', 1.56, false)
+  shingle(8.1, 2.04, 3.54, -side, 'Art & Design', 1.56, 2.52)
+  shingle(5.68, 3.32, 1.49, 0, 'Second Floor', 1.46)
   light(10.31, 2.34, 3.06, 5.8, 5.2, '#ffcf86')
   pool(9.6, 4.04, 6.5, 6, 0x361207, 0.51)
   const rack = add(newsstand(), 1.61, 0, 4.59)
@@ -226,60 +214,6 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   pool(rack.position.x, rack.position.z, 5, 3.4).rotation.z = rack.rotation.y
   pool(rack.position.x, rack.position.z, 3.6, 2.1).rotation.z = rack.rotation.y
   return rack
-}
-
-// A framed, limited-palette landscape for the gap above the low bookcases.
-function mountainPrint() {
-  return painted(768, 384, (c, w, h) => {
-    const shape = (color, ...points) => {
-      c.fillStyle = color
-      c.beginPath()
-      for (let i = 0; i < points.length; i += 2) c.lineTo(points[i], points[i + 1])
-      c.fill()
-    }
-    const sky = c.createLinearGradient(0, 0, 0, 330)
-    sky.addColorStop(0, '#457283')
-    sky.addColorStop(0.46, '#f0b583')
-    sky.addColorStop(1, '#ff8035')
-    c.fillStyle = sky
-    c.fillRect(0, 0, w, h)
-    c.fillStyle = '#fff3b1'
-    c.beginPath()
-    c.arc(542, 128, 63, 0, 2 * Math.PI)
-    c.fill()
-    for (let i = 0; i < 26; i++) {
-      const x = rand() * w
-      const y = 32 + rand() * 94
-      shape('#fae0b784', x, y, x + rand() * 130, y - 6, x + 140, y)
-    }
-    for (const [x, y, color, sun] of [
-      [433, 114, '#70728e', '#f8b981'],
-      [650, 86, '#685871', '#f2925c'],
-      [173, 124, '#596780', '#b97c6c'],
-      [304, 47, '#293e57', '#ec8858'],
-    ]) {
-      const dy = h - y
-      shape(color, x - dy * 1.55, h, x - 38, y + 36, x, y, x + 22, y + 13,
-        x + 59, y + 55, x + 81, y + 58, x + dy * 1.6, h)
-      shape(sun, x, y, x + 22, y + 13, x + 59, y + 55, x + 81, y + 58,
-        x + 213, y + 158, x + 33, y + 75, x + 66, y + 115, x + 26, y + 83)
-      shape('#fff0cf', x - 61, y + 51, x, y, x + 22, y + 13, x + 43, y + 40,
-        x + 14, y + 23, x + 21, y + 45, x - 4, y + 19, x - 12, y + 40, x - 18, y + 28)
-    }
-    for (let i = 0; i < 3; i++) {
-      const color = ['#304752', '#1c3435', '#102c27'][i]
-      for (let x = 0; x < w; x += 6) {
-        const y = 226 + i * 64 + 22 * Math.sin(x / 83 + i) + rand() * 8
-        c.fillStyle = color
-        c.fillRect(x, y, 7, h - y)
-        const r = i === 2 && x < 155 ? 65 + rand() * 118 : 9 + rand() * (i * 17 + 6)
-        shape(color, x - r * 0.16, y + 4, x, y - r, x + r * 0.16, y + 4)
-      }
-    }
-    c.lineWidth = 21
-    c.strokeStyle = '#f1d399'
-    c.strokeRect(0, 0, w, h)
-  }, 26)
 }
 
 // Simple bentwood reading chairs tucked into the far bay.
