@@ -686,11 +686,14 @@ export function desk(T) {
     0.009,
     [0.19, 0, 0],
   )
-  disc('metal', brass, -0.596, 1.276, -0.068, 0.003, 0.187, 6)
-  bead('metal', rim, -0.596, 1.185, -0.068, 0.01)
 
   const lamp = finish('Desk lamp')
   const bulb = lamp.children.find((mesh) => mesh.material === materials(T).lit)
+  disc('metal', brass, 0, -0.091, 0, 0.0035, 0.182, 8)
+  bead('metal', rim, 0, -0.184, 0, 0.012)
+  const chain = finish('Pull chain')
+  chain.position.set(-0.596, 1.37, -0.018)
+  lamp.add(chain)
   // Service bell
   shadow(-0.098, 0.289, 0.324, 0.299, 0.982)
   disc('wood', dark, -0.098, 0.997, 0.289, 0.098, 0.027)
@@ -733,5 +736,5 @@ export function desk(T) {
     )
   const returns = finish('Returns')
   desk.add(computer, lamp, bell, returns)
-  return { desk, computer, lamp, bulb, bell, returns }
+  return { desk, computer, lamp, bulb, chain, bell, returns }
 }

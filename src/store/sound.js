@@ -92,6 +92,26 @@ function rustle(start, step) {
   source.start(start)
 }
 
+// A dry switch snap followed by the lighter tick of the brass pull chain.
+export function clickSwitch(on) {
+  if (!audio) return
+  resume()
+  for (const [delay, pitch, level] of [[0, on ? 960 : 790, .12], [.037, 2450, .037]]) {
+    const start = audio.currentTime + delay
+    const oscillator = audio.createOscillator()
+    const gain = audio.createGain()
+    oscillator.type = 'triangle'
+    oscillator.frequency.setValueAtTime(pitch, start)
+    oscillator.frequency.exponentialRampToValueAtTime(pitch * .54, start + .023)
+    gain.gain.setValueAtTime(.0001, start)
+    gain.gain.exponentialRampToValueAtTime(level, start + .001)
+    gain.gain.exponentialRampToValueAtTime(.0001, start + .032)
+    oscillator.connect(gain).connect(audio.destination)
+    oscillator.start(start)
+    oscillator.stop(start + .034)
+  }
+}
+
 export function ring() {
   if (!audio) return
   const now = audio.currentTime

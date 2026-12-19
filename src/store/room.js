@@ -349,7 +349,7 @@ export function furnish(scene, books) {
   rim.rotation.x = Math.PI / 2
   add(rim, 4.24, 3.28, -0.063)
   stair({ add, box, pool, wood, trim, dark, post, gold })
-  const { desk, lamp: banker, bulb, computer, bell, returns } = props.desk(T)
+  const { desk, lamp: banker, bulb, chain, computer, bell, returns } = props.desk(T)
   add(desk, 4.04, 0, 1.87)
   desk.rotation.y = -0.24
   desk.scale.setScalar(1.14)
@@ -403,5 +403,5 @@ export function furnish(scene, books) {
   carpet(scene, fixtures)
   finish()
   finishBoxes()
-  return { arrange, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, bell, returns }
+  return { arrange, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, chain, bell, returns }
 }

@@ -1,4 +1,4 @@
-import { ring, turnPage, walk } from './sound.js'
+import { clickSwitch, ring, turnPage, walk } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
 const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
@@ -184,6 +184,7 @@ async function init() {
   let snowVisible = false, sliding = false
   let view = 1,
     seated = false,
+    chainStart = -Infinity,
     bellStart = -Infinity,
     transition = null,
     hover = null,
@@ -308,7 +309,7 @@ async function init() {
     $('newsstand').hidden = !detail
     $('actions').hidden = seated || view === 1
     $('sit').hidden = view !== 0
-    for (const id of ['lamp', 'bell', 'computer']) $(id).hidden = view !== 2
+    $('computer').hidden = view !== 2
     if (destination) $(detail ? 'newsstand' : 'magazines').focus({ preventScroll: true })
     if (changingSeat) $(seated ? 'stand' : 'sit').focus({ preventScroll: true })
     walk()
@@ -333,21 +334,10 @@ async function init() {
   $('place').onclick = () => move(0)
   $('sit').onclick = () => move(0, true)
   $('stand').onclick = () => move(0)
-  $('lamp').onclick = () => {
-    const on = room.toggleLamp()
-    needsRender = true
-    $('lamp').setAttribute('aria-pressed', on)
-    $('lamp').textContent = on ? 'Lamp off' : 'Lamp on'
-    hint(null)
-  }
-  $('bell').onclick = () => {
-    ring()
-    bellStart = performance.now()
-  }
   function hint(hit) {
     if (hit?.index !== hover?.index) sliding = true
-    if (hover?.action) $(hover.action).classList.remove('pointed')
-    if (hit?.action) $(hit.action).classList.add('pointed')
+    if (hover?.action) $(hover.action)?.classList.remove('pointed')
+    if (hit?.action) $(hit.action)?.classList.add('pointed')
     hover = hit
     canvas.style.cursor = hit ? 'pointer' : 'default'
     $('hint').hidden = seated || (view !== 1 && hit?.index == null)
@@ -439,7 +429,15 @@ async function init() {
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
-    if (item.action) $(item.action).click()
+    if (item.action === 'lamp') {
+      const on = room.toggleLamp()
+      clickSwitch(on)
+      chainStart = performance.now()
+      needsRender = true
+    } else if (item.action === 'bell') {
+      ring()
+      bellStart = performance.now()
+    } else if (item.action) $(item.action).click()
     else show(item.index, true)
   }
   canvas.addEventListener('webglcontextlost', fallback)
@@ -462,7 +460,7 @@ async function init() {
     requestAnimationFrame(frame)
     if (!needsRender && (review.open || drawer.open || terminal.open)) return
     const turning = seated && !gaze.equals(goal)
-    const moving = selected || transition || turning || sliding || bellStart !== -Infinity
+    const moving = selected || transition || turning || sliding || chainStart !== -Infinity || bellStart !== -Infinity
     if (!needsRender && !moving && (!snowVisible || reduced.matches)) return
     if (!needsRender && now - last < (moving ? 15 : 32)) return
     const elapsed = Math.min(40, now - last)
@@ -503,6 +501,13 @@ async function init() {
       snowVisible = frustum.intersectsBox(windowBounds)
     }
     if (snowVisible && !reduced.matches) room.update(now / 1000)
+    if (chainStart !== -Infinity) {
+      const t = (now - chainStart) / 1000
+      const moving = !reduced.matches && t < .85
+      room.chain.scale.y = moving ? 1 + .19 * Math.max(0, Math.sin(Math.PI * Math.min(t / .14, 1))) : 1
+      room.chain.rotation.z = moving ? .43 * Math.sin(23 * t) * Math.exp(-4.8 * t) : 0
+      if (!moving) chainStart = -Infinity
+    }
     if (bellStart !== -Infinity) {
       const press = Math.min(1, Math.max(0, (now - bellStart) / 180))
       room.bell.position.y = reduced.matches ? 0 : -0.022 * Math.sin(press * Math.PI)
