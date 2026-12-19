@@ -51,43 +51,54 @@ export function timber(color, vertical = false) {
 // The store's hand-set directory cards in simple stained-oak frames.
 export function placard(title) {
   return painted(1280, 256, (c, w, h) => {
-    const shade = c.createLinearGradient(0, 0, 0, h)
-    shade.addColorStop(0, '#ad8c6e')
-    shade.addColorStop(0.13, '#f1e5d0')
-    shade.addColorStop(0.93, '#f5ebd8')
-    shade.addColorStop(1, '#dfcba9')
-    c.fillStyle = shade
+    const paper = c.createLinearGradient(0, 0, w * 0.12, h)
+    paper.addColorStop(0, '#e1d1af')
+    paper.addColorStop(0.28, '#f8f2e0')
+    paper.addColorStop(0.78, '#f5eedb')
+    paper.addColorStop(1, '#eadfc4')
+    c.fillStyle = paper
     c.fillRect(0, 0, w, h)
-    // A fine double rule with clipped corners, like an old gilt shop sign.
-    for (const inset of [15, 23]) {
-      c.strokeStyle = inset === 15 ? '#916633' : '#c79d60'
-      c.lineWidth = inset === 15 ? 4 : 2
-      const r = 37 - inset
+    c.strokeStyle = '#324c3c'
+    c.lineWidth = 5
+    c.strokeRect(15, 15, w - 30, h - 30)
+    // A brass keyline, with quarter-circle cut-ins at the corners.
+    const inset = 26, radius = 17
+    c.strokeStyle = '#ae8951'
+    c.lineWidth = 3
+    c.beginPath()
+    c.moveTo(inset + radius, inset)
+    c.arc(w - inset, inset, radius, Math.PI, Math.PI / 2, true)
+    c.arc(w - inset, h - inset, radius, -Math.PI / 2, -Math.PI, true)
+    c.arc(inset, h - inset, radius, 0, -Math.PI / 2, true)
+    c.arc(inset, inset, radius, Math.PI / 2, 0, true)
+    c.closePath()
+    c.stroke()
+
+    // Set the longest title in proportion. Shorter aisle names leave space for rules.
+    const face = 'Georgia, "Times New Roman", serif'
+    c.font = '146px ' + face
+    const size = 146 * Math.min(1, (w - 182) / c.measureText(title).width)
+    c.font = size + 'px ' + face
+    const metrics = c.measureText(title)
+    const margin = (w - metrics.width) / 2
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(side < 0 ? 0 : w, h / 2)
+      c.scale(-side, 1)
+      c.fillStyle = '#a57a41'
+      c.fillRect(61, -2, margin - 84, 4)
+      // An almond-shaped printer's ornament at the end of each rule.
       c.beginPath()
-      c.moveTo(37, inset)
-      c.arc(w - inset, inset, r, Math.PI, Math.PI / 2, true)
-      c.arc(w - inset, h - inset, r, -Math.PI / 2, -Math.PI, true)
-      c.arc(inset, h - inset, r, 0, -Math.PI / 2, true)
-      c.arc(inset, inset, r, Math.PI / 2, 0, true)
-      c.closePath()
-      c.stroke()
-    }
-    for (const x of [61, w - 61]) {
-      c.fillStyle = '#976530'
-      c.beginPath()
-      c.moveTo(x, 100)
-      c.lineTo(x + 12, 128)
-      c.lineTo(x, 156)
-      c.lineTo(x - 12, 128)
+      c.moveTo(47, 0)
+      c.quadraticCurveTo(60, -13, 73, 0)
+      c.quadraticCurveTo(60, 13, 47, 0)
       c.fill()
+      c.restore()
     }
-    c.fillStyle = '#18372c'
+    c.fillStyle = '#193a30'
     c.textAlign = 'center'
-    c.font = '143px "Times New Roman", serif'
-    c.shadowColor = '#fff9dc'
-    c.shadowOffsetY = 3
-    c.fillText(title, w / 2, 174, w - 212)
-  }, 17)
+    c.fillText(title, w / 2, (h + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2)
+  }, 12)
 }
 
 // A painted railway clock above the stairs.

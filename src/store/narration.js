@@ -35,7 +35,7 @@ template.innerHTML = `
 
     /* The bookstore player shares the ink and brass of the printed spread. */
     :host(.bookstore) {
-      padding: 12px 0 0;
+      padding: 10px 0 0;
     }
     :host(.bookstore) button {
       position: relative;
@@ -43,6 +43,8 @@ template.innerHTML = `
       padding: 0;
       border: none;
       min-width: 0;
+      gap: 9px;
+      font: italic 17px var(--display);
     }
     :host(.bookstore) button::before {
       border: none;
@@ -50,6 +52,7 @@ template.innerHTML = `
       height: 32px;
       border-radius: 50%;
       background: currentColor;
+      box-shadow: inset 0 0 0 1px currentColor, inset 0 0 0 2px #f5ead651;
     }
     :host(.bookstore) button::after {
       content: '';
@@ -69,12 +72,12 @@ template.innerHTML = `
       height: 11px;
     }
     :host(.bookstore) button:hover { background: none; color: var(--wine); }
-    :host(.bookstore) time { font: 11px Plex, monospace; white-space: nowrap; }
+    :host(.bookstore) time { font: 11px Plex, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
     :host(.bookstore) time:empty { display: none; }
     :host(.bookstore) input {
       appearance: none;
       color: inherit;
-      background: linear-gradient(90deg, currentColor var(--played, 0%), #a47a4088 0) center / 100% 2px no-repeat;
+      background: linear-gradient(90deg, currentColor var(--played, 0%), var(--rule) 0) center / 100% 2px no-repeat;
     }
     :host(.bookstore) input:disabled {
       background-size: 100% 1px;

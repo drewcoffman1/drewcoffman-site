@@ -193,19 +193,26 @@ export function furnish(scene, books) {
   const tags = ['Loved it', 'Life-Changing'].map((title, i) =>
     basic(
       painted(i ? 392 : 256, 80, (c, w, h) => {
+        const ink = i ? '#24473b' : '#843b33'
         const paper = c.createLinearGradient(0, 0, 0, h)
-        paper.addColorStop(0, i ? '#d8a650' : '#d3b585')
-        paper.addColorStop(.15, i ? '#ffe49a' : '#fff8df')
-        paper.addColorStop(1, i ? '#f7d576' : '#f6e6bd')
+        paper.addColorStop(0, '#d7c7a7')
+        paper.addColorStop(0.12, i ? '#f9edcc' : '#faf3df')
+        paper.addColorStop(1, i ? '#efdbac' : '#eee2c9')
         c.fillStyle = paper
         c.fillRect(0, 0, w, h)
-        c.strokeStyle = '#af8346'
-        c.lineWidth = 2
-        c.strokeRect(4, 5, w - 8, h - 10)
-        c.fillStyle = i ? '#452a12' : '#7c2723'
+        c.fillStyle = ink
+        c.fillRect(6, 6, 50, h - 12)
+        c.fillStyle = i ? '#ffe7a7' : '#fff4de'
         c.textAlign = 'center'
-        c.font = 'italic bold 45px Times New Roman'
-        c.fillText((i ? '★ ' : '♥ ') + title, w / 2, 54, w - 17)
+        c.font = 'bold 44px Georgia, serif'
+        c.fillText(i ? '★' : '♥', 31, 55, 43)
+        c.fillStyle = '#b39569'
+        c.fillRect(61, h - 8, w - 67, 2)
+        c.fillStyle = ink
+        c.font = 'bold italic 48px Georgia, "Times New Roman", serif'
+        // The long ticket tucks just behind the center stile on the wide case.
+        const rightInset = i ? 36 : 9
+        c.fillText(title, (w + 63 - rightInset) / 2, 55, w - 63 - rightInset)
       }),
     ),
   )
