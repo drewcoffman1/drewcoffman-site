@@ -26,9 +26,15 @@ permalink: /bookstore/2026/
 <main id="shop">
   <section id="room" aria-label="The Books of 2026">
     <canvas id="scene" aria-label="Bookstore. Select a book or use the catalog below."></canvas>
-    <div id="loading"><span>✧</span> Opening the shop…</div>
+    <div id="loading" role="status">
+      <svg viewBox="0 0 80 54" width="72" height="49" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M40 44Q29 36 8 38V8Q29 6 40 14Q51 6 72 8V38Q51 36 40 44V14M3 13v31q23-2 37 5 14-7 37-5V13"/>
+        <path d="M32 21Q25 18 15 18m17 11q-7-3-17-3m33-5q7-3 17-3M48 29q7-3 17-3"/>
+      </svg>
+      Opening the shop…
+    </div>
     <nav class="corners">
-      <a href="/books/2026/">← Exit</a>
+      <a href="/books/2026/"><svg width="19" height="16" viewBox="0 0 24 16" aria-hidden="true"><path d="M22 8H2m7-6L2 8l7 6"/></svg>Exit</a>
     </nav>
     <div id="hint">Choose a book to read its review</div>
     <button id="stand" hidden>↑ Stand up</button>
@@ -43,13 +49,21 @@ permalink: /bookstore/2026/
     </div>
   </section>
   <nav id="console" aria-label="Bookstore navigation">
-    <button id="catalog" aria-haspopup="dialog"><span class="icon">▥</span> Catalog</button>
-    <div id="route">
-      <button id="left" aria-label="Previous view">←</button>
+    <button id="catalog" aria-haspopup="dialog">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 3h20v18H2zM2 12h20M9 6.5v2h6v-2zm0 9v2h6v-2z"/>
+      </svg>Catalog
+    </button>
+    <div id="route" inert>
+      <button id="left" aria-label="Previous view"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M30 10H2m9-8-9 8 9 8"/></svg></button>
       <button id="place" title="Return to the bookshelf" aria-live="polite">Bookshelf</button>
-      <button id="right" aria-label="Next view">→</button>
+      <button id="right" aria-label="Next view"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 10h28m-9-8 9 8-9 8"/></svg></button>
     </div>
-    <button id="pick"><span class="icon">✦</span> Surprise me</button>
+    <button id="pick">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 4Q9 13 2 14q7 1 8 9 1-8 8-9-7-1-8-10ZM19 1v8m-4-4h8"/>
+      </svg>Surprise me
+    </button>
   </nav>
 </main>
 <dialog id="drawer" aria-label="Card catalog">
@@ -67,27 +81,37 @@ permalink: /bookstore/2026/
     <a href="{{ i.path }}" data-badge="{{ i.badge or '' }}">
       <img width="44" height="66" src="{{ i.image | asset }}" alt="">
       <span><b>{{ i.title | escape }}</b><i>{{ i.author | escape }}</i></span>
-      <strong>{{ i.badge or '' }}</strong>
-      <template>{% if i.narration %}<review-audio src="{{ i.narration }}" title="{{ i.title | escape }}"></review-audio>{% endif %}{{ i.review | prose | safe }}</template>
+      {% if i.badge %}<strong role="img" aria-label="{% if i.badge == '★' %}Life-Changing{% else %}Loved it{% endif %}">{{ i.badge }}</strong>{% endif %}
+      <template>{% if i.narration %}<review-audio class="bookstore" src="{{ i.narration }}" title="{{ i.title | escape }}"></review-audio>{% endif %}{{ i.review | prose | safe }}</template>
     </a>
     {% endfor %}
   {% endif %}{% endfor %}
   </div>
 </dialog>
 <dialog id="review" aria-labelledby="title">
-  <form method="dialog"><button aria-label="Return to the shop" class="close">×</button></form>
   <div id="binding">
+    <form method="dialog">
+      <small id="number"></small>
+      <button aria-label="Return to the shop" class="close">×</button>
+    </form>
     <div id="jacket"><img alt=""><small></small></div>
     <article tabindex="0">
-      <small id="number"></small>
-      <h1 id="title"></h1>
-      <i id="author"></i>
-      <small id="rating"></small>
+      <header>
+        <h1 id="title"></h1>
+        <i id="author"></i>
+        <small id="rating"></small>
+      </header>
       <div id="prose"></div>
     </article>
   </div>
   <div class="turn">
-    <button id="prev">← Previous</button><button id="back">Reshelve</button><button id="next">Next →</button>
+    <button id="prev">
+      <svg viewBox="0 0 24 16" aria-hidden="true"><path d="M22 8H2m7-6L2 8l7 6"/></svg>Previous
+    </button>
+    <button id="back">Reshelve</button>
+    <button id="next">
+      Next<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 8h20m-7-6 7 6-7 6"/></svg>
+    </button>
   </div>
 </dialog>
 <dialog id="terminal" aria-labelledby="system">

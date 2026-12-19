@@ -15,7 +15,45 @@ import {
   clockFace,
 } from './textures.js'
 
-// Batch repeated boards per material, so the two display sizes can be swapped
+// The hinge, curved spine and shadow under the shelf above are baked into a
+// shared mesh. Keep the artwork in the middle of each jacket at full brightness.
+function jacketGeometry() {
+  const fold = [[0, .36], [.013, .74], [.033, 1.17], [.055, .92], [.067, .62],
+    [.085, 1.04], [.18, 1], [.96, 1], [.99, .88], [1, .48]]
+  const light = [[0, .45], [.035, .94], [.18, 1], [.74, 1], [.98, .82], [1, .7]]
+  const geo = new T.BoxGeometry(1, 1, 1, fold.length - 1, light.length - 1, 1)
+  const { position, uv, normal } = geo.attributes
+  const colors = []
+  for (let i = 0; i < position.count; i++) {
+    const [u, shade] = fold[Math.round((position.getX(i) + .5) * (fold.length - 1))]
+    const [v, falloff] = light[Math.round((position.getY(i) + .5) * (light.length - 1))]
+    position.setX(i, u - .5)
+    position.setY(i, v - .5)
+    const front = normal.getZ(i) > 0
+    const spine = normal.getX(i) < 0
+    if (front || spine || normal.getZ(i) < 0) uv.setXY(i, front ? u : .02, v)
+    const value = front ? shade * falloff : spine ? .42 * falloff : normal.getY(i) > 0 ? .86 : .48
+    colors.push(value, value * .985, value * .95)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  // Combine box faces into two draws per book, jacket and cut paper.
+  const indices = geo.index.array.slice()
+  const groups = geo.groups.slice()
+  geo.clearGroups()
+  let offset = 0
+  for (const [material, sides] of [[0, [4, 1, 5]], [1, [0, 2, 3]]]) {
+    const start = offset
+    for (const side of sides) {
+      const { start, count } = groups[side]
+      geo.index.array.set(indices.subarray(start, start + count), offset)
+      offset += count
+    }
+    geo.addGroup(start, offset - start, material)
+  }
+  return geo
+}
+
+// Batch repeated boards per material, so the display sizes can be swapped
 // independently of the rest of the room when a device rotates.
 function woodwork(group, boxGeo) {
   const batches = new Map()
@@ -97,9 +135,9 @@ export function furnish(scene, books) {
     return source
   }
   scene.background = new T.Color(0x30150d)
-  scene.fog = new T.FogExp2(0x664836, 0.015)
-  scene.add(new T.HemisphereLight(0xfff2df, 0xa98973, 1.25))
-  add(new T.DirectionalLight(0xfff3df, 0.78), -2, 6, 5)
+  scene.fog = new T.FogExp2(0x805539, 0.024)
+  scene.add(new T.HemisphereLight(0xfff2df, 0x92796b, 0.94))
+  add(new T.DirectionalLight(0xfff5e7, 0.84), -2, 6, 5)
   const fixtures = []
   // The room continues behind the freestanding year display.
   const brick = brickwork()
@@ -142,7 +180,7 @@ export function furnish(scene, books) {
     c.fillStyle = g
     c.fillRect(0, 0, w, h)
   }, 8))
-  const loader = new T.TextureLoader()
+  const jacket = jacketGeometry()
   const edge = basic(
     painted(64, 128, (c, w, h) => {
       for (let j = 0; j < h; j++) {
@@ -151,11 +189,19 @@ export function furnish(scene, books) {
       }
     }),
   )
+  edge.vertexColors = true
   const tags = ['Loved it', 'Life-Changing'].map((title, i) =>
     basic(
       painted(i ? 392 : 256, 80, (c, w, h) => {
-        c.fillStyle = i ? '#f6da7b' : '#fff7dd'
+        const paper = c.createLinearGradient(0, 0, 0, h)
+        paper.addColorStop(0, i ? '#d8a650' : '#d3b585')
+        paper.addColorStop(.15, i ? '#ffe49a' : '#fff8df')
+        paper.addColorStop(1, i ? '#f7d576' : '#f6e6bd')
+        c.fillStyle = paper
         c.fillRect(0, 0, w, h)
+        c.strokeStyle = '#af8346'
+        c.lineWidth = 2
+        c.strokeRect(4, 5, w - 8, h - 10)
         c.fillStyle = i ? '#452a12' : '#7c2723'
         c.textAlign = 'center'
         c.font = 'italic bold 45px Times New Roman'
@@ -164,17 +210,30 @@ export function furnish(scene, books) {
     ),
   )
   const sign = basic(placard('The Books of 2026'))
-  const displayPlant = add(plant(7), -1.49, 2.183, z - 0.2)
+  const displayPlant = add(plant(7), -1.61, 2.183, z - 0.04)
   displayPlant.scale.setScalar(0.61)
-  light(-1.09, 2.94, 1.99, 1.12, 2.92, '#ffe8bb')
-  light(1.12, 2.81, 1.97, 1.32, 2.68, '#ffeac8')
+  displayPlant.rotation.y = -Math.PI / 2
+  light(-1.09, 2.94, 1.99, 1.8, 3.5, '#ffe8bb')
+  light(1.12, 2.81, 1.97, 2, 3.5, '#ffeac8')
   // Reuse the jackets, shelf cards and click targets across shelf arrangements.
   const copies = books.map((book, i) => {
     const vol = add(new T.Group(), 0, 0, 0)
-    const image = loader.load(book.img.src)
+    const image = book.img.naturalWidth ? new T.Texture(book.img) : painted(320, 480, (c, w, h) => {
+      c.fillStyle = '#183e2e'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#c89a52'
+      c.strokeRect(12, 12, w - 24, h - 24)
+      c.fillStyle = '#fff2cf'
+      c.textAlign = 'center'
+      c.font = '32px Georgia'
+      c.fillText(book.title, w / 2, 195, w - 45)
+      c.font = 'italic 24px Georgia'
+      c.fillText(book.author, w / 2, 260, w - 45)
+    })
+    image.needsUpdate = true
     image.colorSpace = T.SRGBColorSpace
     image.anisotropy = 4
-    const cover = new T.Mesh(boxGeo, [edge, dark, edge, edge, basic(image), dark])
+    const cover = new T.Mesh(jacket, [new T.MeshBasicMaterial({ map: image, vertexColors: true }), edge])
     vol.add(cover)
     vol.rotation.x = -0.08
     volumes.push(vol)
@@ -182,8 +241,8 @@ export function furnish(scene, books) {
     let tag
     if (book.badge) {
       const star = book.badge === '★'
-      tag = plane(0, 0, 0, star ? 0.372 : 0.242, 0.076, tags[star ? 1 : 0])
-      tag.rotation.z = (rand() - 0.5) * 0.18
+      tag = plane(0, 0, 0, star ? 0.39 : 0.263, 0.081, tags[star ? 1 : 0])
+      tag.rotation.z = (rand() - 0.5) * 0.105
       targets.push({ object: tag, label: book.title, index: i })
     }
     return { vol, cover, tag, size: 0.902 + rand() * 0.105 }
@@ -213,6 +272,9 @@ export function furnish(scene, books) {
     }
     box(0, top + 0.025, z - 0.039, span + 0.13, 0.063, 0.565, casewood)
     box(0, top + 0.06, z - 0.039, span + 0.14, 0.019, 0.567, wood)
+    box(0, top - 0.024, z + 0.202, span + 0.09, 0.029, 0.03, dark)
+    box(0, top - 0.036, z + 0.218, span + 0.07, 0.006, 0.006, gold)
+    box(0, 0.119, z + 0.143, span - 0.04, 0.022, 0.024, dark)
     group.add(pool(0, z, span * 1.82, 1.75), pool(0, z, span * 1.56, 1.24))
     const hanging = top + (compact ? 0.39 : 0.45)
     const scale = compact ? 0.86 : 1
@@ -300,8 +362,10 @@ export function furnish(scene, books) {
   pool(4.04, 1.96, 3.78, 2.52)
   const deskLight = light(3.27, 1.5, 1.76, 1.25, 2.2, '#ffcc7a', 0.78)
   function toggleLamp() {
-    const on = !deskLight.visible
-    deskLight.visible = bulb.visible = on
+    const on = !bulb.visible
+    bulb.visible = on
+    deskLight.intensity = on ? 1.25 : 0
+    deskLight.children[0].visible = on
     switchLamp.label = on ? 'Turn off the lamp' : 'Turn on the lamp'
     return on
   }
@@ -339,5 +403,5 @@ export function furnish(scene, books) {
   carpet(scene, fixtures)
   finish()
   finishBoxes()
-  return { arrange, rack, eyes, forward, targets, volumes, update: win.update, toggleLamp, bell, returns }
+  return { arrange, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, bell, returns }
 }

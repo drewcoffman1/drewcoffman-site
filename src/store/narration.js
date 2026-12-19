@@ -32,6 +32,65 @@ template.innerHTML = `
     small { display: block; margin-top: 5px; font: italic 14px Georgia, serif; }
     a { color: inherit; }
     [hidden] { display: none; }
+
+    /* The bookstore player shares the ink and brass of the printed spread. */
+    :host(.bookstore) {
+      padding: 12px 0 0;
+    }
+    :host(.bookstore) button {
+      position: relative;
+      justify-content: start;
+      padding: 0;
+      border: none;
+      min-width: 0;
+    }
+    :host(.bookstore) button::before {
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    :host(.bookstore) button::after {
+      content: '';
+      position: absolute;
+      left: 13px;
+      color: var(--paper);
+      border: 5px solid transparent;
+      border-left: 8px solid;
+      border-right: none;
+    }
+    :host(.bookstore) button.playing::after {
+      left: 11px;
+      border-width: 0 3px;
+      border-style: solid;
+      border-color: currentColor;
+      width: 4px;
+      height: 11px;
+    }
+    :host(.bookstore) button:hover { background: none; color: var(--wine); }
+    :host(.bookstore) time { font: 11px Plex, monospace; white-space: nowrap; }
+    :host(.bookstore) time:empty { display: none; }
+    :host(.bookstore) input {
+      appearance: none;
+      color: inherit;
+      background: linear-gradient(90deg, currentColor var(--played, 0%), #a47a4088 0) center / 100% 2px no-repeat;
+    }
+    :host(.bookstore) input:disabled {
+      background-size: 100% 1px;
+      cursor: default;
+      opacity: 1;
+    }
+    :host(.bookstore) input::-webkit-slider-thumb {
+      appearance: none;
+      background: currentColor;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    :host(.bookstore) input::-moz-range-thumb { background: currentColor; border: none; }
+    :host(.bookstore) input:disabled::-webkit-slider-thumb { visibility: hidden; }
+    :host(.bookstore) input:disabled::-moz-range-thumb { visibility: hidden; }
   </style>
   <div class="player">
     <button type="button">Listen</button>
@@ -62,6 +121,7 @@ class ReviewAudio extends HTMLElement {
       position.disabled = false
       position.max = audio.duration
       position.value = audio.currentTime
+      position.style.setProperty('--played', (position.value / position.max) * 100 + '%')
       const elapsed = clock(audio.currentTime)
       const duration = clock(audio.duration)
       position.setAttribute('aria-valuetext', elapsed + ' of ' + duration)

@@ -87,12 +87,21 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   function pendant(x, z, y, ceiling = 4.94) {
     box(x, (ceiling + y) / 2, z, 0.018, ceiling - y, 0.018, iron)
     box(x, y + 0.16, z, 0.12, 0.14, 0.12, gold)
-    const opal = add(new T.Mesh(globe, ivory), x, y, z)
-    halo(x, y, z, 1.46, 0.29)
+    const opal = add(new T.Mesh(globe, glass), x, y, z)
+    halo(x, y, z, 1.63, 0.39)
     opal.scale.set(0.205, 0.15, 0.205)
     box(x, y - 0.15, z, 0.048, 0.025, 0.048, gold)
   }
-  const globe = new T.SphereGeometry(1, 14, 10)
+  // Warm opal glass falls into shadow near its brass fitting.
+  const glass = new T.MeshBasicMaterial({ vertexColors: true })
+  const globe = new T.SphereGeometry(1, 28, 18)
+  const colors = []
+  for (let i = 0; i < globe.attributes.position.count; i++) {
+    const y = globe.attributes.position.getY(i)
+    const warmth = Math.max(0, 1 - (y + .21) ** 2)
+    colors.push(.88 + .12 * warmth, .49 + .46 * warmth, .22 + .54 * warmth)
+  }
+  globe.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   function column(x, z) {
     box(x, 2.57, z, 0.33, 5.16, 0.33, post)
     for (const [y, w, h, m] of [
@@ -237,7 +246,7 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
     stacks(sign * 3.84, -7.4, 0, 1, 1.6, 5)
     stacks(sign * 3.16, -9.62, 0, 2, 2.85, 8)
     for (const z of [-1.4, -4.9, -8.35])
-      pendant(sign * 1.27, z, 3.85, 5.3)
+      pendant(sign * 1.27, z, 4.06, 5.3)
   }
   stacks(0, -9.62, 0, 3, 3.43, 6)
   // Frames sit flush against the panelled end wall, clear of the columns.

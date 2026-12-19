@@ -58,10 +58,35 @@ export function placard(title) {
     shade.addColorStop(1, '#dfcba9')
     c.fillStyle = shade
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#32221e'
+    // A fine double rule with clipped corners, like an old gilt shop sign.
+    for (const inset of [15, 23]) {
+      c.strokeStyle = inset === 15 ? '#916633' : '#c79d60'
+      c.lineWidth = inset === 15 ? 4 : 2
+      const r = 37 - inset
+      c.beginPath()
+      c.moveTo(37, inset)
+      c.arc(w - inset, inset, r, Math.PI, Math.PI / 2, true)
+      c.arc(w - inset, h - inset, r, -Math.PI / 2, -Math.PI, true)
+      c.arc(inset, h - inset, r, 0, -Math.PI / 2, true)
+      c.arc(inset, inset, r, Math.PI / 2, 0, true)
+      c.closePath()
+      c.stroke()
+    }
+    for (const x of [61, w - 61]) {
+      c.fillStyle = '#976530'
+      c.beginPath()
+      c.moveTo(x, 100)
+      c.lineTo(x + 12, 128)
+      c.lineTo(x, 156)
+      c.lineTo(x - 12, 128)
+      c.fill()
+    }
+    c.fillStyle = '#18372c'
     c.textAlign = 'center'
-    c.font = '155px "Times New Roman", serif'
-    c.fillText(title, w / 2, 178, w - 100)
+    c.font = '143px "Times New Roman", serif'
+    c.shadowColor = '#fff9dc'
+    c.shadowOffsetY = 3
+    c.fillText(title, w / 2, 174, w - 212)
   }, 17)
 }
 

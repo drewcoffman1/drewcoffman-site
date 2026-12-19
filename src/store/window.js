@@ -99,5 +99,5 @@ export function winterWindow(THREE) {
     snow.instanceMatrix.needsUpdate = true
   }
   update(0)
-  return { group, update }
+  return { group, pane, update }
 }

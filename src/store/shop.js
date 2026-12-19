@@ -16,6 +16,7 @@ const review = $('review'),
 let active = -1,
   shop = null
 function show(i, animate = false) {
+  const direction = review.open ? Math.sign(i - active) : 0
   if (drawer.open) drawer.close()
   if (terminal.open) terminal.close()
   active = (i + books.length) % books.length
@@ -34,14 +35,15 @@ function show(i, animate = false) {
     $('binding').scrollTop = 0
     review.querySelector('article').scrollTop = 0
     review.querySelector('article').focus({ preventScroll: true })
-    if (!reduced.matches)
-      $('binding').animate(
-        [
-          { opacity: 0.3, transform: 'scale(.965)' },
-          { opacity: 1, transform: 'scale(1)' },
-        ],
-        { duration: 200 },
-      )
+    // Keep the binding and controls steady when turning to another review.
+    if (direction && !reduced.matches) {
+      for (const page of [$('jacket'), review.querySelector('article')])
+        page.animate(
+          [{ opacity: 0.2, transform: 'translateX(' + direction * 10 + 'px)' },
+            { opacity: 1, transform: 'translateX(0)' }],
+          { duration: 190, easing: 'ease-out' },
+        )
+    }
   }
   if (animate && shop && !reduced.matches) shop.take(active, reveal)
   else reveal()
@@ -83,6 +85,7 @@ for (const button of document.querySelectorAll('[data-filter]'))
       other.setAttribute('aria-pressed', other === button)
     for (const b of books)
       b.a.hidden = !!button.dataset.filter && button.dataset.filter !== b.badge
+    $('titles').scrollTop = 0
   }
 books.forEach(
   (b, i) =>
@@ -158,10 +161,14 @@ function fallback() {
   if (!review.open && !drawer.open && !terminal.open) drawer.showModal()
 }
 async function init() {
-  const T = await import('three')
-  const { furnish } = await import('./room.js')
-  const { loadMaterials } = await import('./textures.js')
-  await loadMaterials()
+  // Decode the existing catalog jackets while the room is downloaded. The
+  // first displayed frame should already have every cover in its place.
+  const [T, { furnish }] = await Promise.all([
+    import('three'),
+    import('./room.js'),
+    import('./textures.js').then(({ loadMaterials }) => loadMaterials()),
+    Promise.allSettled(books.map(({ img }) => img.decode())),
+  ])
   const canvas = $('scene')
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -171,6 +178,10 @@ async function init() {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(45, 1, 0.05, 45)
   const room = furnish(scene, books)
+  room.windowPane.updateWorldMatrix(true, false)
+  const windowBounds = new T.Box3().setFromObject(room.windowPane)
+  const frustum = new T.Frustum(), projection = new T.Matrix4()
+  let snowVisible = false, sliding = false
   let view = 1,
     seated = false,
     bellStart = -Infinity,
@@ -196,8 +207,8 @@ async function init() {
     const portrait = ratio < 1
     // Each pose gives the eye position, point of interest and vertical field of view.
     const locations = [
-      [-0.94, 1.87, portrait ? 6.75 : 5.75, -4.46, 1.54, 2.45, portrait ? 65 : 52],
-      [0, 1.71, 5.96, 0, 1.42, 1.32, Math.max(42, Math.min(55, 78 / ratio))],
+      [-0.94, 1.87, portrait ? 6.75 : 6.05, -4.46, 1.46, 2.45, portrait ? 65 : 54],
+      [0, 1.71, 5.96, 0, 1.42, 1.32, 0],
       [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
       [-1.1, 1.65, 1.77, portrait ? 2.21 : 1.18, 1.25, 5.85, portrait ? 80 : 62],
     ]
@@ -229,10 +240,17 @@ async function init() {
       fov = 2 * Math.atan(Math.max(2.44, halfHeight, 1.09 / ratio) / 4.39) * 180 / Math.PI
     } else if (view === 1 && shelfColumns() === 6) {
       y = v = 1.8
-      const halfHeight = Math.max(2.06, 1.43 / ratio)
+      const margin = document.querySelector('.corners').offsetTop + 52
+      const halfHeight = Math.max(2.06, 1.43 / ratio, 1.58 / Math.max(.6, 1 - 2 * margin / canvas.clientHeight))
       fov = 2 * Math.atan(halfHeight / 4.39) * 180 / Math.PI
-    } else if (view === 1 && ratio < 1.25)
-      fov = Math.max(46, (2 * Math.atan(2 / (4.39 * ratio)) * 180) / Math.PI)
+    } else if (view === 1) {
+      // On wide screens frame the clock and window around the shelf, keeping
+      // the same amount of the frame available to the books as we move in.
+      const wide = T.MathUtils.smoothstep(ratio, 1.42, 1.78)
+      z -= 1.08 * wide
+      const halfHeight = T.MathUtils.clamp(3.48 / ratio, 1.83, 2.09)
+      fov = 2 * Math.atan(halfHeight / (z - 1.57)) * 180 / Math.PI
+    }
     return { pos: new T.Vector3(x, y, z), look: new T.Vector3(u, v, w), fov }
   }
   function resize() {
@@ -257,8 +275,20 @@ async function init() {
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
+  // A quick second tap should work even while the last book is sliding back.
+  function finishReturn() {
+    if (!selected?.returning) return
+    const vol = room.volumes[selected.index]
+    vol.position.copy(vol.userData.home)
+    vol.rotation.set(-0.08, 0, 0)
+    vol.updateMatrixWorld()
+    selected = null
+    needsRender = true
+  }
   function move(delta, sit = false, destination = null) {
+    finishReturn()
     if (selected) return
+    if (!delta && !destination && !sit && view === 1) return
     const changingSeat = seated !== sit
     seated = sit
     drag = null
@@ -305,6 +335,7 @@ async function init() {
   $('stand').onclick = () => move(0)
   $('lamp').onclick = () => {
     const on = room.toggleLamp()
+    needsRender = true
     $('lamp').setAttribute('aria-pressed', on)
     $('lamp').textContent = on ? 'Lamp off' : 'Lamp on'
     hint(null)
@@ -314,6 +345,7 @@ async function init() {
     bellStart = performance.now()
   }
   function hint(hit) {
+    if (hit?.index !== hover?.index) sliding = true
     if (hover?.action) $(hover.action).classList.remove('pointed')
     if (hit?.action) $(hit.action).classList.add('pointed')
     hover = hit
@@ -322,6 +354,7 @@ async function init() {
     $('hint').textContent = hit?.label || 'Choose a book to read its review'
   }
   const ray = new T.Raycaster()
+  const shelfFace = new T.Plane(new T.Vector3(0, 0, 1), -1.39)
   const passage = new T.Plane(new T.Vector3(0, 0, 1), -7.25)
   // The stack in front of the lamp blocks clicks. Transparent shadows don't.
   const objects = [room.returns, room.rack, ...room.targets.map((item) => item.object)]
@@ -347,6 +380,13 @@ async function init() {
       const match = room.targets.find((t) => t.object === node)
       if (match) return match
       node = node.parent
+    }
+    // On touch screens let the space immediately beside a cover count too.
+    if (view === 1 && e.pointerType !== 'mouse' && ray.ray.intersectPlane(shelfFace, target)) {
+      const index = room.volumes.findIndex(({ position, children }) =>
+        Math.abs(position.x - target.x) < 0.211 &&
+        Math.abs(position.y - target.y) < children[0].scale.y / 2 + 0.025)
+      if (index !== -1) return { index }
     }
     return null
   }
@@ -395,6 +435,7 @@ async function init() {
   }
   canvas.onpointerleave = () => hint(null)
   canvas.onclick = (e) => {
+    finishReturn()
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
@@ -403,7 +444,7 @@ async function init() {
   }
   canvas.addEventListener('webglcontextlost', fallback)
   function take(index, cb) {
-    selected = { index, start: performance.now(), cb }
+    selected = { index, origin: room.volumes[index].position.clone(), start: performance.now(), cb }
     hint(null)
     $('console').inert = true
   }
@@ -419,14 +460,14 @@ async function init() {
   function frame(now) {
     if (canvas.hidden) return
     requestAnimationFrame(frame)
-    if (review.open || drawer.open || terminal.open) return
-    // The snowy window is behind us at the newsstand. Render these still
-    // views only on arrival or resize, especially on battery-powered devices.
-    if (view === 3 && !transition && !needsRender) return
+    if (!needsRender && (review.open || drawer.open || terminal.open)) return
     const turning = seated && !gaze.equals(goal)
-    if (now - last < (selected || transition || turning ? 15 : 32)) return
-    const elapsed = now - last
+    const moving = selected || transition || turning || sliding || bellStart !== -Infinity
+    if (!needsRender && !moving && (!snowVisible || reduced.matches)) return
+    if (!needsRender && now - last < (moving ? 15 : 32)) return
+    const elapsed = Math.min(40, now - last)
     last = now
+    const cameraChanged = needsRender || transition || turning
     if (transition) {
       const t = reduced.matches
         ? 1
@@ -456,34 +497,52 @@ async function init() {
       center.copy(aim())
       cam.lookAt(center)
     }
-    if (!reduced.matches) {
-      room.update(now / 1000)
-      const press = Math.min(1, Math.max(0, (now - bellStart) / 180))
-      room.bell.position.y = -0.022 * Math.sin(press * Math.PI)
+    if (cameraChanged) {
+      cam.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+      snowVisible = frustum.intersectsBox(windowBounds)
     }
+    if (snowVisible && !reduced.matches) room.update(now / 1000)
+    if (bellStart !== -Infinity) {
+      const press = Math.min(1, Math.max(0, (now - bellStart) / 180))
+      room.bell.position.y = reduced.matches ? 0 : -0.022 * Math.sin(press * Math.PI)
+      if (press === 1) bellStart = -Infinity
+    }
+    sliding = false
     room.volumes.forEach((vol, i) => {
       const home = vol.userData.home
       if (i === selected?.index) {
-        const part = Math.max(0, Math.min(1, (now - selected.start) / 480))
+        const duration = selected.returning ? 320 : 440
+        const part = Math.max(0, Math.min(1, (now - selected.start) / duration))
         const t = ease(selected.returning ? 1 - part : part)
         target.set(0, 0, -1.7).applyQuaternion(cam.quaternion).add(cam.position)
-        vol.position.lerpVectors(home, target, t)
+        vol.position.lerpVectors(selected.returning ? home : selected.origin, target, t)
         vol.position.y += Math.sin(t * Math.PI) * 0.19
         vol.rotation.y = Math.sin(t * Math.PI) * 0.55
         vol.rotation.x = -0.08 * (1 - t)
         if (part === 1) {
           if (selected.returning) selected = null
-          else selected.cb()
+          else if (selected.cb) {
+            selected.cb()
+            selected.cb = null
+          }
         }
       } else {
         const out = hover?.index === i && !reduced.matches
-        vol.position.z += (home.z + (out ? 0.13 : 0) - vol.position.z) * 0.3
+        const z = home.z + (out ? 0.13 : 0)
+        if (Math.abs(z - vol.position.z) < 0.001) vol.position.z = z
+        else {
+          vol.position.z += (z - vol.position.z) * (1 - Math.exp(-elapsed / 72))
+          sliding = true
+        }
       }
     })
     renderer.render(scene, cam)
     needsRender = false
   }
   frame(performance.now())
+  canvas.classList.add('ready')
+  $('route').inert = false
   $('loading').hidden = true
   return { move, take, putBack, turn }
 }
