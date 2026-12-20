@@ -349,7 +349,7 @@ async function init() {
   // The stack in front of the lamp blocks clicks. Transparent shadows don't.
   const objects = [room.returns, room.rack, ...room.targets.map((item) => item.object)]
   function hit(e) {
-    if (seated || detail) return null
+    if (seated || detail === 'aisle') return null
     const rect = canvas.getBoundingClientRect()
     const point = new T.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -357,7 +357,12 @@ async function init() {
     )
     ray.setFromCamera(point, cam)
     if (view === 3) {
-      if (ray.intersectObject(room.rack).length) return { action: 'magazines' }
+      const [cover] = ray.intersectObject(room.rack)
+      if (detail === 'magazines') {
+        const scan = room.rack.userData.scanAt(cover)
+        return scan ? { scan } : null
+      }
+      if (cover) return { action: 'magazines' }
       const entry = ray.ray.intersectPlane(passage, target)
       if (entry && Math.abs(entry.x - 0.36) < 2.64 && entry.y > 0 && entry.y < 3.6)
         return { action: 'aisle' }
@@ -429,7 +434,9 @@ async function init() {
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
-    if (item.action === 'lamp') {
+    if (item.scan) {
+      window.open('https://archive.org/details/' + item.scan, '_blank', 'noopener,noreferrer')
+    } else if (item.action === 'lamp') {
       const on = room.toggleLamp()
       clickSwitch(on)
       chainStart = performance.now()

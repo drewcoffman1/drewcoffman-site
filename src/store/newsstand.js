@@ -2,6 +2,19 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { timber, placard, photo } from './textures.js'
 
+// Cover positions in issues.webp, counted from the top left. Only public scans.
+const scans = {
+  1: 'MacAddict-088-200312',
+  2: 'electronic-gaming-monthly-issue-171-october-2003',
+  4: 'linux-journal-issue-116-2003-12',
+  5: 'the-magazine-not-for-adults-december-2003_202501',
+  7: 'GamePro_Issue_182_November_2003',
+  10: 'nintendo-power-issue-173-november-2003',
+  13: 'Computer_Gaming_World_Issue_233',
+  18: 'wizard-magazine-146-dec-2003-cover-1-of-3-red-fox-ocd',
+  19: 'MacWorld0312December2003',
+}
+
 export function newsstand() {
   const stand = new T.Group()
   stand.name = 'Magazine island'
@@ -83,5 +96,12 @@ export function newsstand() {
     }
   }
   for (const [m, parts] of batches) stand.add(new T.Mesh(mergeGeometries(parts), m))
+  // Read the texture coordinates of the visible face, including on the reverse side.
+  stand.userData.scanAt = (hit) => {
+    if (hit?.object.material !== paper) return
+    const column = Math.floor(hit.uv.x * columns)
+    const row = Math.floor((1 - hit.uv.y) * rows)
+    return scans[row * columns + column]
+  }
   return stand
 }
