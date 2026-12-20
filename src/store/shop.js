@@ -384,8 +384,8 @@ async function init() {
     if (hit?.action) $(hit.action)?.classList.add('pointed')
     hover = hit
     canvas.style.cursor = hit ? 'pointer' : 'default'
-    $('hint').hidden = seated || !!shelfSide || (view !== 1 && hit?.index == null)
-    $('hint').textContent = hit?.label || 'Choose a book to read its review'
+    $('hint').hidden = seated || !!shelfSide || !hit?.label || (view !== 1 && hit.index == null)
+    $('hint').textContent = hit?.label || ''
   }
   const ray = new T.Raycaster()
   const shelfFace = new T.Plane(new T.Vector3(0, 0, 1), -1.39)
