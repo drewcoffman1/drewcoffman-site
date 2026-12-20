@@ -343,11 +343,21 @@ h1 {
   position: static;
   flex: none;
 }
+#issue-loading, #reader iframe {
+  grid-area: 2 / 1;
+  background: var(--endpaper);
+}
+#issue-loading {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  font: italic clamp(20px, 3vw, 26px) var(--display);
+}
 #reader iframe {
   width: 100%;
   height: 100%;
   border: none;
-  background: var(--endpaper);
 }
 #review {
   --margin: clamp(32px, 4vw, 52px);

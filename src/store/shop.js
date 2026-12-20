@@ -69,7 +69,8 @@ review.onclose = () => {
   shop?.putBack()
 }
 reader.onclose = () => {
-  reader.querySelector('iframe').removeAttribute('src')
+  if (reader.open) return
+  reader.querySelector('iframe')?.remove()
   $('newsstand').focus({ preventScroll: true })
 }
 for (const dialog of [review, drawer, terminal, reader])
@@ -487,9 +488,17 @@ async function init() {
       turnPage()
       $('issue-title').textContent = item.title
       reader.querySelector('a').href = item.url
-      const frame = reader.querySelector('iframe')
+      const loading = $('issue-loading')
+      loading.hidden = false
+      reader.querySelector('iframe')?.remove()
+      const frame = document.createElement('iframe')
+      frame.allowFullscreen = true
       frame.title = item.title + ' magazine reader'
+      frame.onload = () => {
+        if (frame.isConnected) loading.hidden = true
+      }
       frame.src = item.embed
+      reader.append(frame)
       reader.showModal()
     } else if (item.url) {
       window.open(item.url, '_blank', 'noopener,noreferrer')
