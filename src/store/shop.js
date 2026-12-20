@@ -208,11 +208,6 @@ async function init() {
   // Short portrait windows fit four rows without shrinking the covers to eight across.
   let shelfSide = 0
   const shelfColumns = () => {
-    // Fit a single bay to the viewport when browsing up close.
-    if (shelfSide) {
-      if (cam.aspect >= 1.35) return 12
-      return cam.aspect >= 0.69 ? 8 : 6
-    }
     if (cam.aspect < 0.57) return 4
     return cam.aspect < 0.96 ? 6 : 8
   }
@@ -328,7 +323,6 @@ async function init() {
     } else {
       shelfSide = wasClose && delta === -shelfSide ? delta : 0
     }
-    if (wasClose !== !!shelfSide) room.arrange(shelfColumns())
     const changingSeat = seated !== sit
     seated = sit
     drag = null

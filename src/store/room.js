@@ -257,7 +257,6 @@ export function furnish(scene, books) {
   function shelfHeight(columns) {
     if (columns === 4) return 3.24
     if (columns === 6) return 2.48
-    if (columns === 12) return 0.62 * Math.ceil(books.length / columns)
     return 1.86
   }
   function bookcase(columns) {
