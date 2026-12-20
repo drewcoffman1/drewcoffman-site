@@ -10,7 +10,7 @@ const issues = {
   4: archive('linux-journal-issue-116-2003-12'),
   5: archive('the-magazine-not-for-adults-december-2003_202501'),
   7: archive('GamePro_Issue_182_November_2003'),
-  9: 'https://archive.vanityfair.com/issue/20031201',
+  9: 'https://web.archive.org/web/20050124011449/http://www.time.com:80/time/magazine/0,9263,7601031229,00.html',
   10: archive('nintendo-power-issue-173-november-2003'),
   13: archive('Computer_Gaming_World_Issue_233'),
   18: archive('wizard-magazine-146-dec-2003-cover-1-of-3-red-fox-ocd'),
