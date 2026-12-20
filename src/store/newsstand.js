@@ -3,19 +3,23 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { timber, placard, photo } from './textures.js'
 
 // Cover positions in issues.webp, counted from the top left.
-const archive = id => 'https://archive.org/details/' + id
+const archive = (title, id) => ({
+  title,
+  url: 'https://archive.org/details/' + id,
+  embed: 'https://archive.org/embed/' + id,
+})
 const issues = {
-  1: archive('MacAddict-088-200312'),
-  2: archive('electronic-gaming-monthly-issue-171-october-2003'),
-  4: archive('linux-journal-issue-116-2003-12'),
-  5: archive('the-magazine-not-for-adults-december-2003_202501'),
-  7: archive('GamePro_Issue_182_November_2003'),
-  9: 'https://web.archive.org/web/20050124011449/http://www.time.com:80/time/magazine/0,9263,7601031229,00.html',
-  10: archive('nintendo-power-issue-173-november-2003'),
-  13: archive('Computer_Gaming_World_Issue_233'),
-  18: archive('wizard-magazine-146-dec-2003-cover-1-of-3-red-fox-ocd'),
-  19: archive('MacWorld0312December2003'),
-  20: 'https://archive.vanityfair.com/issue/20031101',
+  1: archive('MacAddict', 'MacAddict-088-200312'),
+  2: archive('Electronic Gaming Monthly', 'electronic-gaming-monthly-issue-171-october-2003'),
+  4: archive('Linux Journal', 'linux-journal-issue-116-2003-12'),
+  5: archive('The Magazine', 'the-magazine-not-for-adults-december-2003_202501'),
+  7: archive('GamePro', 'GamePro_Issue_182_November_2003'),
+  9: { url: 'https://web.archive.org/web/20050124011449/http://www.time.com:80/time/magazine/0,9263,7601031229,00.html' },
+  10: archive('Nintendo Power', 'nintendo-power-issue-173-november-2003'),
+  13: archive('Computer Gaming World', 'Computer_Gaming_World_Issue_233'),
+  18: archive('Wizard', 'wizard-magazine-146-dec-2003-cover-1-of-3-red-fox-ocd'),
+  19: archive('Macworld', 'MacWorld0312December2003'),
+  20: { url: 'https://archive.vanityfair.com/issue/20031101' },
 }
 
 export function newsstand() {

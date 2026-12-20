@@ -12,6 +12,7 @@ const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const review = $('review'),
   drawer = $('drawer'),
+  reader = $('reader'),
   terminal = $('terminal')
 let active = -1,
   shop = null
@@ -67,7 +68,11 @@ review.onclose = () => {
   turnPage()
   shop?.putBack()
 }
-for (const dialog of [review, drawer, terminal])
+reader.onclose = () => {
+  reader.querySelector('iframe').removeAttribute('src')
+  $('newsstand').focus({ preventScroll: true })
+}
+for (const dialog of [review, drawer, terminal, reader])
   dialog.onclick = (e) => {
     if (e.target !== dialog) return
     const r = dialog.getBoundingClientRect()
@@ -132,7 +137,7 @@ $('computer').onclick = () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('review-audio')) return
-  if (drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
+  if (reader.open || drawer.open || terminal.open || e.altKey || e.metaKey || e.ctrlKey) return
   if (!$('stand').hidden) {
     if (e.key === 'Escape') $('stand').click()
     else if (shop?.turn(e.key)) e.preventDefault()
@@ -403,8 +408,7 @@ async function init() {
     if (view === 3) {
       const [cover] = ray.intersectObject(room.rack)
       if (detail === 'magazines') {
-        const url = room.rack.userData.issueAt(cover)
-        return url ? { url } : null
+        return room.rack.userData.issueAt(cover)
       }
       if (cover) return { action: 'magazines' }
       const entry = ray.ray.intersectPlane(passage, target)
@@ -478,7 +482,16 @@ async function init() {
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
-    if (item.url) {
+    if (item.embed) {
+      hint(null)
+      turnPage()
+      $('issue-title').textContent = item.title
+      reader.querySelector('a').href = item.url
+      const frame = reader.querySelector('iframe')
+      frame.title = item.title + ' magazine reader'
+      frame.src = item.embed
+      reader.showModal()
+    } else if (item.url) {
       window.open(item.url, '_blank', 'noopener,noreferrer')
     } else if (item.action === 'lamp') {
       const on = room.toggleLamp()
