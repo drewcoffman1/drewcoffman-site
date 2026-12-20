@@ -157,7 +157,6 @@ function fallback() {
   $('console').inert = false
   $('shop').classList.remove('seated')
   $('stand').hidden = $('actions').hidden = true
-  $('approach').hidden = true
   $('scene').hidden = true
   $('route').hidden = true
   $('hint').hidden = true
@@ -223,16 +222,17 @@ async function init() {
       [-1.1, 1.65, 1.77, portrait ? 2.21 : 1.18, 1.25, 5.85, portrait ? 80 : 62],
     ]
     if (shelfSide) {
-      // Frame half the case at the jacket plane, leaving the top controls clear.
+      // Frame half the case at the jacket plane, leaving room for Exit and Step back.
       const columns = shelfColumns()
       const halfWidth = columns * 0.43 / 2
       const height = columns === 6 ? 2.48 : 1.86
-      const margin = document.querySelector('.corners').offsetTop + 48
-      const roomHeight = Math.max(0.62, 1 - margin / canvas.clientHeight)
+      const top = document.querySelector('.corners').offsetTop + 48
+      const bottom = canvas.clientHeight - $('actions').offsetTop + 4
+      const roomHeight = Math.max(0.45, 1 - (top + bottom) / canvas.clientHeight)
       const halfHeight = Math.max((halfWidth / 2 + 0.055) / ratio, (height / 2 + 0.08) / roomHeight)
       // Keep the outside stile near the edge, with a little overlap between views.
       const x = shelfSide * Math.max(0.3, halfWidth + 0.1 - halfHeight * ratio)
-      const y = 0.22 + height / 2 + halfHeight * (1 - roomHeight)
+      const y = 0.22 + height / 2 + halfHeight * (top - bottom) / canvas.clientHeight
       return {
         pos: new T.Vector3(x, y, 3.95),
         look: new T.Vector3(x, y, 1.32),
@@ -350,7 +350,7 @@ async function init() {
     $('place').textContent = shelfSide ? sideLabel : detail === 'aisle' ? 'Back Room' : detail === 'magazines' ? 'Magazines' : views[view]
     $('aisle').hidden = $('magazines').hidden = view !== 3 || !!detail
     $('newsstand').hidden = !detail
-    $('actions').hidden = seated || view === 1
+    $('actions').hidden = seated
     $('sit').hidden = view !== 0
     $('computer').hidden = view !== 2
     if (destination) $(detail ? 'newsstand' : 'magazines').focus({ preventScroll: true })
@@ -372,7 +372,7 @@ async function init() {
   for (const id of ['magazines', 'aisle', 'newsstand']) {
     $(id).onclick = () => move(0, false, id)
   }
-  $('approach').hidden = false
+  $('actions').hidden = false
   $('approach').onclick = () => move(0, false, shelfSide ? null : 'approach')
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
