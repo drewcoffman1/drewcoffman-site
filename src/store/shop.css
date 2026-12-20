@@ -111,7 +111,7 @@ button {
   top: max(16px, env(safe-area-inset-top));
   left: max(18px, env(safe-area-inset-left));
 }
-.corners a, #actions button, #stand {
+.corners a, #approach, #actions button, #stand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,7 +126,13 @@ button {
   border-radius: 2px;
   box-shadow: inset 0 0 0 3px #203b30, inset 0 0 0 4px #d5bd872e, 0 2px 5px #120d0a50;
 }
-.corners a { padding: 0 15px; font-size: 16px; }
+.corners a, #approach { padding: 0 15px; font-size: 16px; }
+#approach {
+  position: absolute;
+  z-index: 2;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+}
 #hint {
   position: absolute;
   z-index: 2;
@@ -193,7 +199,7 @@ button {
 .icon { width: 22px; height: 22px; }
 @media (hover: hover) {
   #console button:hover { color: #ffe2a5; background-color: #fff1c514; }
-  .corners a:hover, #actions button:hover, #stand:hover { background: #305341; }
+  #approach:hover, .corners a:hover, #actions button:hover, #stand:hover { background: #305341; }
 }
 #actions button.pointed { background: #305341; color: #ffe2a5; }
 #shop button:active, .corners a:active { color: #ffdc92; }
@@ -456,11 +462,15 @@ h1 {
   font-style: italic;
 }
 @media (max-width: 680px) {
+  #approach {
+    top: max(7px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+  }
   .corners {
     top: max(7px, env(safe-area-inset-top));
     left: max(8px, env(safe-area-inset-left));
   }
-  .corners a { padding: 0 10px; font-size: 14px; gap: 5px; }
+  .corners a, #approach { padding: 0 10px; font-size: 14px; gap: 5px; }
   #console {
     display: grid;
     grid-template-columns: 1fr auto 1fr;

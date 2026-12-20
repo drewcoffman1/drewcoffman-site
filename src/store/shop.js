@@ -138,6 +138,10 @@ document.addEventListener('keydown', (e) => {
     else if (shop?.turn(e.key)) e.preventDefault()
     return
   }
+  if (e.key === 'Escape' && !review.open && $('approach').getAttribute('aria-pressed') === 'true') {
+    $('approach').click()
+    return
+  }
   if (e.key === 'Escape' && !review.open && !$('newsstand').hidden) {
     $('newsstand').click()
     return
@@ -153,6 +157,7 @@ function fallback() {
   $('console').inert = false
   $('shop').classList.remove('seated')
   $('stand').hidden = $('actions').hidden = true
+  $('approach').hidden = true
   $('scene').hidden = true
   $('route').hidden = true
   $('hint').hidden = true
@@ -202,7 +207,11 @@ async function init() {
     .applyEuler(head.set(gaze.y, -straight - gaze.x, 0))
     .add(room.eyes)
   // Short portrait windows fit four rows without shrinking the covers to eight across.
-  const shelfColumns = () => cam.aspect < 0.57 ? 4 : cam.aspect < 0.96 ? 6 : 8
+  let shelfSide = 0
+  const shelfColumns = () => {
+    if (!shelfSide && cam.aspect < 0.57) return 4
+    return cam.aspect < 0.96 ? 6 : 8
+  }
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
@@ -213,6 +222,23 @@ async function init() {
       [3.07, 1.92, portrait ? 6.12 : 5.6, 4.08, 1.7, 1.87, portrait ? 64 : 49],
       [-1.1, 1.65, 1.77, portrait ? 2.21 : 1.18, 1.25, 5.85, portrait ? 80 : 62],
     ]
+    if (shelfSide) {
+      // Frame half the case at the jacket plane, leaving the top controls clear.
+      const columns = shelfColumns()
+      const halfWidth = columns * 0.43 / 2
+      const height = columns === 6 ? 2.48 : 1.86
+      const margin = document.querySelector('.corners').offsetTop + 48
+      const roomHeight = Math.max(0.62, 1 - margin / canvas.clientHeight)
+      const halfHeight = Math.max((halfWidth / 2 + 0.055) / ratio, (height / 2 + 0.08) / roomHeight)
+      // Keep the outside stile near the edge, with a little overlap between views.
+      const x = shelfSide * Math.max(0.3, halfWidth + 0.1 - halfHeight * ratio)
+      const y = 0.22 + height / 2 + halfHeight * (1 - roomHeight)
+      return {
+        pos: new T.Vector3(x, y, 3.95),
+        look: new T.Vector3(x, y, 1.32),
+        fov: 2 * Math.atan(halfHeight / (3.95 - 1.53)) * 180 / Math.PI,
+      }
+    }
     if (detail === 'aisle') {
       return {
         pos: new T.Vector3(portrait ? 0.73 : -0.43, 1.72, 7.75),
@@ -289,7 +315,15 @@ async function init() {
   function move(delta, sit = false, destination = null) {
     finishReturn()
     if (selected) return
-    if (!delta && !destination && !sit && view === 1) return
+    const wasClose = shelfSide !== 0
+    if (!delta && !destination && !sit && view === 1 && !wasClose) return
+    if (destination === 'approach') {
+      shelfSide = -1
+      destination = null
+    } else {
+      shelfSide = wasClose && delta === -shelfSide ? delta : 0
+    }
+    if (wasClose !== !!shelfSide) room.arrange(shelfColumns())
     const changingSeat = seated !== sit
     seated = sit
     drag = null
@@ -298,13 +332,22 @@ async function init() {
     const wasInAisle = detail === 'aisle'
     const previousView = view
     detail = destination === 'newsstand' ? null : destination
-    if (destination) view = 3
+    if (shelfSide) view = 1
+    else if (destination) view = 3
     else if (changingSeat) view = 0
-    else view = delta === 0 ? 1 : (view + delta + views.length) % views.length
+    else view = wasClose || delta === 0 ? 1 : (view + delta + views.length) % views.length
     $('shop').classList.toggle('seated', seated)
     $('stand').hidden = !seated
     $('stand').classList.toggle('guide', seated)
-    $('place').textContent = detail === 'aisle' ? 'Back Room' : detail === 'magazines' ? 'Magazines' : views[view]
+    $('approach').hidden = view !== 1
+    $('approach').textContent = shelfSide ? 'Step back' : 'Step closer'
+    $('approach').setAttribute('aria-pressed', !!shelfSide)
+    const sideLabel = shelfSide < 0 ? 'Left shelf' : 'Right shelf'
+    const leftLabel = shelfSide < 0 ? 'Step back' : 'Left shelf'
+    const rightLabel = shelfSide > 0 ? 'Step back' : 'Right shelf'
+    $('left').setAttribute('aria-label', shelfSide ? leftLabel : 'Previous view')
+    $('right').setAttribute('aria-label', shelfSide ? rightLabel : 'Next view')
+    $('place').textContent = shelfSide ? sideLabel : detail === 'aisle' ? 'Back Room' : detail === 'magazines' ? 'Magazines' : views[view]
     $('aisle').hidden = $('magazines').hidden = view !== 3 || !!detail
     $('newsstand').hidden = !detail
     $('actions').hidden = seated || view === 1
@@ -329,6 +372,8 @@ async function init() {
   for (const id of ['magazines', 'aisle', 'newsstand']) {
     $(id).onclick = () => move(0, false, id)
   }
+  $('approach').hidden = false
+  $('approach').onclick = () => move(0, false, shelfSide ? null : 'approach')
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
   $('place').onclick = () => move(0)
@@ -340,7 +385,7 @@ async function init() {
     if (hit?.action) $(hit.action)?.classList.add('pointed')
     hover = hit
     canvas.style.cursor = hit ? 'pointer' : 'default'
-    $('hint').hidden = seated || (view !== 1 && hit?.index == null)
+    $('hint').hidden = seated || !!shelfSide || (view !== 1 && hit?.index == null)
     $('hint').textContent = hit?.label || 'Choose a book to read its review'
   }
   const ray = new T.Raycaster()
