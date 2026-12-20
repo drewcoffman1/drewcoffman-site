@@ -403,8 +403,8 @@ async function init() {
     if (view === 3) {
       const [cover] = ray.intersectObject(room.rack)
       if (detail === 'magazines') {
-        const scan = room.rack.userData.scanAt(cover)
-        return scan ? { scan } : null
+        const url = room.rack.userData.issueAt(cover)
+        return url ? { url } : null
       }
       if (cover) return { action: 'magazines' }
       const entry = ray.ray.intersectPlane(passage, target)
@@ -478,8 +478,8 @@ async function init() {
     if (selected || transition) return
     const item = hit(e)
     if (!item) return
-    if (item.scan) {
-      window.open('https://archive.org/details/' + item.scan, '_blank', 'noopener,noreferrer')
+    if (item.url) {
+      window.open(item.url, '_blank', 'noopener,noreferrer')
     } else if (item.action === 'lamp') {
       const on = room.toggleLamp()
       clickSwitch(on)
