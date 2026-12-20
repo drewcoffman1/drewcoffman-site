@@ -254,6 +254,12 @@ export function furnish(scene, books) {
     }
     return { vol, cover, tag, size: 0.902 + rand() * 0.105 }
   })
+  function shelfHeight(columns) {
+    if (columns === 4) return 3.24
+    if (columns === 6) return 2.48
+    if (columns === 12) return 0.62 * Math.ceil(books.length / columns)
+    return 1.86
+  }
   function bookcase(columns) {
     const group = new T.Group()
     scene.add(group)
@@ -261,13 +267,15 @@ export function furnish(scene, books) {
     const compact = columns === 4
     const rows = Math.max(1, Math.ceil(books.length / columns))
     const span = columns * 0.43
-    const height = compact ? 3.24 : columns === 6 ? 2.48 : 1.86
+    const height = shelfHeight(columns)
     const step = height / rows
     const top = 0.25 + height
     box(0, top / 2, z - 0.28, span + 0.05, top, 0.066, dark)
     box(0, 0.116, z - 0.09, span - 0.08, 0.228, 0.41, dark)
     box(0, 0.178, z + 0.126, span - 0.01, 0.098, 0.035, casewood)
-    for (const x of columns === 8 ? [-1.72, 0, 1.72] : [-span / 2, span / 2]) {
+    const posts = [-span / 2, span / 2]
+    if (!compact && books.length % 2 === 0) posts.push(0)
+    for (const x of posts) {
       box(x, top - (height + 0.08) / 2, z - 0.058, 0.057, height + 0.08, 0.497, stile)
       box(x, top - (height + 0.08) / 2, z + 0.194, 0.062, height + 0.08, 0.009, casewood)
     }
@@ -410,5 +418,5 @@ export function furnish(scene, books) {
   carpet(scene, fixtures)
   finish()
   finishBoxes()
-  return { arrange, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, chain, bell, returns }
+  return { arrange, shelfHeight, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, chain, bell, returns }
 }

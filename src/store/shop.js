@@ -208,7 +208,12 @@ async function init() {
   // Short portrait windows fit four rows without shrinking the covers to eight across.
   let shelfSide = 0
   const shelfColumns = () => {
-    if (!shelfSide && cam.aspect < 0.57) return 4
+    // Fit a single bay to the viewport when browsing up close.
+    if (shelfSide) {
+      if (cam.aspect >= 1.35) return 12
+      return cam.aspect >= 0.69 ? 8 : 6
+    }
+    if (cam.aspect < 0.57) return 4
     return cam.aspect < 0.96 ? 6 : 8
   }
   function layout() {
@@ -225,13 +230,13 @@ async function init() {
       // Frame half the case at the jacket plane, leaving room for Exit and Step back.
       const columns = shelfColumns()
       const halfWidth = columns * 0.43 / 2
-      const height = columns === 6 ? 2.48 : 1.86
+      const height = room.shelfHeight(columns)
       const top = document.querySelector('.corners').offsetTop + 48
       const bottom = canvas.clientHeight - $('actions').offsetTop + 4
       const roomHeight = Math.max(0.45, 1 - (top + bottom) / canvas.clientHeight)
       const halfHeight = Math.max((halfWidth / 2 + 0.055) / ratio, (height / 2 + 0.08) / roomHeight)
-      // Keep the outside stile near the edge, with a little overlap between views.
-      const x = shelfSide * Math.max(0.3, halfWidth + 0.1 - halfHeight * ratio)
+      // Anchor each shot to its own bay even on ultrawide screens.
+      const x = shelfSide * halfWidth / 2
       const y = 0.22 + height / 2 + halfHeight * (top - bottom) / canvas.clientHeight
       return {
         pos: new T.Vector3(x, y, 3.95),
