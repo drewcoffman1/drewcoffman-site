@@ -112,9 +112,45 @@ export function clickSwitch(on) {
   }
 }
 
+// A burst of rings advances the joke without stacking voices.
+const replies = new Map()
+let rings = 0, lastRing = -Infinity, pendingReply = 0, speaking = false
+
+async function answerBell() {
+  if (speaking || !pendingReply) return
+  speaking = true
+  const line = pendingReply
+  pendingReply = 0
+  const finish = () => {
+    speaking = false
+    answerBell()
+  }
+  try {
+    if (!replies.has(line)) replies.set(line, sample('audio/desk-reply-' + line))
+    const voice = audio.createBufferSource()
+    voice.buffer = await replies.get(line)
+    const gain = audio.createGain()
+    gain.gain.value = 0.76
+    voice.connect(gain).connect(audio.destination)
+    voice.onended = finish
+    voice.start(audio.currentTime + 0.45)
+  } catch (error) {
+    replies.delete(line)
+    console.warn(error)
+    finish()
+  }
+}
+
 export function ring() {
   if (!audio) return
   const now = audio.currentTime
+  if (now - lastRing > 30) rings = 0
+  lastRing = now
+  rings++
+  if (rings <= 4) {
+    pendingReply = rings
+    answerBell()
+  }
   for (const [frequency, level, decay] of [[1340, 0.09, 1.6], [2173, 0.037, 0.82], [3546, 0.021, 0.29], [5180, 0.012, 0.064]]) {
     const mode = audio.createOscillator()
     const gain = audio.createGain()
