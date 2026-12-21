@@ -1,5 +1,6 @@
 import { trailerPlayer } from './video-trailers.js'
 import { openAmbience } from './video-ambience.js'
+import { checkoutComputer } from './video-terminal.js'
 
 const $ = (id) => document.getElementById(id)
 const movies = Array.from(document.querySelectorAll('#titles a'), (a) => ({
@@ -88,7 +89,8 @@ for (const dialog of [review, directory]) {
   }
 }
 document.addEventListener('keydown', (e) => {
-  if (directory.open || e.altKey || e.ctrlKey || e.metaKey) return
+  if (directory.open || $('terminal').contains(e.target) || e.altKey || e.ctrlKey || e.metaKey)
+    return
   const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
   if (step) {
     e.preventDefault()
@@ -132,7 +134,10 @@ function sound(name) {
     src.stop(t + delay + duration)
   }
   if (name === 'scan') pulse(0, 0.16, 1540, 0.075, true)
-  else if (name === 'demo') {
+  else if (name === 'login') {
+    pulse(0, 0.095, 1047, 0.024, true)
+    pulse(0.085, 0.15, 1397, 0.019, true)
+  } else if (name === 'demo') {
     pulse(0, 0.12, 660, 0.042, true)
     pulse(0.09, 0.21, 988, 0.04, true)
   } else if (name === 'channel') {
@@ -156,6 +161,7 @@ document.addEventListener('visibilitychange', () => {
 
 function fallback() {
   shop?.stopTV()
+  $('terminal').hidden = $('log-in').hidden = true
   $('watch').hidden = true
   $('opening').hidden = true
   $('store').hidden = true
@@ -187,6 +193,13 @@ async function init() {
   const nav = $('route'),
     near = $('near')
   const player = trailerPlayer(() => changeChannel(1))
+  const terminal = $('terminal')
+  const atComputer = () => pos === 0 && side !== 0
+  const computer = checkoutComputer(movies, sound, () => {
+    home()
+    $('place').focus({ preventScroll: true })
+  })
+  $('log-in').onclick = () => travel(0, -1)
   const watch = $('watch')
   const tube = $('tube')
   const currentMovie = () => movies[room.current()]
@@ -194,6 +207,24 @@ async function init() {
     aim = new T.Vector3()
   const activeTargets = () => room.targets.filter((t) => t.parent === room.origins[pos])
   const world = (x, y, z) => room.origins[pos].localToWorld(new T.Vector3(x, y, z))
+  function computerView() {
+    // Face the angled monitor directly. On tall phones come in close enough
+    // to let the sides of the glass extend beyond the viewport.
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    const height = Math.max(Math.min(h * 0.701, w * 0.63), Math.min(425, h * 0.93))
+    const top = Math.max((h - height) * 0.24, (h - height) / 2 - height * 0.05)
+    terminal.style.top = top + 'px'
+    terminal.style.height = height + 'px'
+    terminal.style.width = Math.min(w, (height * 0.584) / 0.441) + 'px'
+    const y = 0.468 + ((top + height * 0.5 - h * 0.5) * 0.441) / height
+    const point = (z) => room.computer.terminal.localToWorld(new T.Vector3(0, y, z))
+    return {
+      eye: point(1.108),
+      look: point(0.258),
+      fov: (Math.atan((0.441 * h) / (1.7 * height)) * 360) / Math.PI,
+    }
+  }
   function televisionView() {
     // Match the flat player to the inscribed rectangle of the 4:3 curved glass.
     const w = canvas.clientWidth,
@@ -213,6 +244,7 @@ async function init() {
   }
   function view() {
     if (watching) return televisionView()
+    if (atComputer()) return computerView()
     if (pos === 3 && side) {
       const height = Math.max(2.44, 2.32 / cam.aspect)
       return {
@@ -263,24 +295,29 @@ async function init() {
     if (!frame) frame = requestAnimationFrame(render)
   }
   function label() {
-    $('controls').hidden = $('exit').hidden = watching
+    $('controls').hidden = watching
+    $('exit').hidden = watching || atComputer()
+    $('log-in').hidden = pos !== 0 || atComputer()
     $('reel').hidden = !watching
     const movie = currentMovie()
     watch.hidden = pos !== 2 || watching || !movie
     if (!watch.hidden) watch.textContent = 'Watch trailer · ' + movie.title
     if (watching) $('on-air').textContent = $('on-air').title = movie.title
-    $('place').textContent = side
-      ? pos === 3
-        ? 'Demo kiosk'
-        : side < 0
-          ? 'Left side'
-          : 'Right side'
-      : stops[pos]
+    $('place').textContent = atComputer()
+      ? 'Terminal'
+      : side
+        ? pos === 3
+          ? 'Demo kiosk'
+          : side < 0
+            ? 'Left side'
+            : 'Right side'
+        : stops[pos]
     near.hidden = pos === 0
     near.textContent = side ? 'Step back' : pos === 3 ? 'Enter Game Crazy' : 'Step closer'
     $('place').title = side ? 'Step back' : 'Return to the movie wall'
-    $('left').setAttribute('aria-label', side && pos !== 3 ? 'Switch sides' : 'Previous view')
-    $('right').setAttribute('aria-label', side && pos !== 3 ? 'Switch sides' : 'Next view')
+    const shelf = side && (pos === 1 || pos === 2)
+    $('left').setAttribute('aria-label', shelf ? 'Switch sides' : 'Previous view')
+    $('right').setAttribute('aria-label', shelf ? 'Switch sides' : 'Next view')
   }
   function resize() {
     const w = canvas.clientWidth,
@@ -306,7 +343,7 @@ async function init() {
       ? item.i != null
         ? movies[item.i].title
         : {
-            directory: 'Movie directory',
+            computer: 'Use checkout computer',
             play: 'Watch trailer · ' + currentMovie().title,
             channel: 'Next staff pick',
             demo: side ? 'Play demo' : 'Enter Game Crazy',
@@ -321,6 +358,10 @@ async function init() {
     const turn = nextPos !== pos
     if (!turn && side === nextSide && watching === tv) return
     if (watching) stopTV()
+    if (atComputer()) {
+      computer.hide()
+      room.computer.glass.color.setHex(0xffffff)
+    }
     watching = tv
     pos = nextPos
     side = nextSide
@@ -368,7 +409,7 @@ async function init() {
   $('forward').onclick = () => changeChannel(1)
   function move(d) {
     if (watching) changeChannel(d)
-    else if (side && pos !== 3) travel(pos, -side)
+    else if (side && pos !== 3 && pos !== 0) travel(pos, -side)
     else travel((pos + d + stops.length) % stops.length, 0)
   }
   function home() {
@@ -380,6 +421,7 @@ async function init() {
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
   function hit(e) {
+    if (atComputer()) return
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera(
       {
@@ -425,10 +467,11 @@ async function init() {
   }
   canvas.onclick = (e) => {
     if (selection || transition || swiped) return
+    if (atComputer()) return home()
     const item = hit(e)
     if (!item) return
     hint(null)
-    if (item.action === 'directory') return browse()
+    if (item.action === 'computer') return $('log-in').click()
     if (item.action === 'scan') return sound('scan')
     if (item.action === 'demo') {
       if (!side) return travel(3, -1)
@@ -463,6 +506,10 @@ async function init() {
       set(eye, target, T.MathUtils.lerp(a.fov, a.next.fov, k))
       if (k === 1) transition = null
       else invalidate()
+    }
+    if (atComputer() && !transition && terminal.hidden) {
+      room.computer.glass.color.setHex(0x000000)
+      computer.show()
     }
     if (watching && !transition && tube.hidden) {
       room.screen.material.color.setHex(0x000000)

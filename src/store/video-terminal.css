@@ -1,0 +1,330 @@
+#log-in {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: 3;
+  transform: translateX(-50%);
+  font: var(--mono);
+  background: var(--ink);
+}
+#log-in:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The checkout monitor is also the frame for this screen. */
+#terminal {
+  --crt-ink: #9affb7;
+  --crt-muted: #74d69a;
+  --crt-glass: #072019;
+  --crt-rule: #5fae81;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 49% 45%, #13402d, #08281f 60%, #041a17 100%);
+  border-radius: 4% / 6%;
+  color: var(--crt-ink);
+  text-shadow: 0 0 5px #72ff9960;
+  font:
+    clamp(14px, 1.95vh, 20px) / 1.3 Plex,
+    monospace;
+  color-scheme: dark;
+}
+#terminal::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    repeating-linear-gradient(transparent 0 2px, #001a132e 2px 3px),
+    linear-gradient(165deg, #c9ffed14, transparent 24%);
+  box-shadow: inset 0 0 3cqw #0009;
+}
+#terminal button,
+#terminal input {
+  text-shadow: inherit;
+  border-radius: 0;
+  min-height: 0;
+  color: inherit;
+  font: inherit;
+}
+#terminal button {
+  padding: 0 0.6em;
+}
+#terminal :focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: -3px;
+}
+.crt-bar,
+.crt-heading,
+#categories,
+.crt-actions,
+.crt-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.crt-bar {
+  margin: 3.5cqh 3.8cqw 0;
+  padding-left: 0.8em;
+  font-size: 0.94em;
+  height: clamp(32px, 8cqh, 48px);
+  letter-spacing: 0.04em;
+}
+#terminal .crt-bar,
+#terminal button.current,
+#categories button[aria-pressed='true'] {
+  background: var(--crt-ink);
+  color: var(--crt-glass);
+  text-shadow: none;
+  font-weight: bold;
+}
+#terminal #log-out {
+  height: 100%;
+  font-weight: bold;
+}
+#catalog,
+#record {
+  margin: 0 3.8cqw 3.6cqh;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.crt-heading {
+  margin: 3.4cqh 0 2.5cqh;
+  text-transform: uppercase;
+}
+.crt-heading strong {
+  font-size: 1.25em;
+  letter-spacing: 0.025em;
+}
+.crt-heading span,
+#matches,
+.crt-help,
+#record-code {
+  color: var(--crt-muted);
+}
+#matches,
+.crt-help,
+#record-code {
+  font-size: 0.9em;
+}
+.crt-prompt {
+  background: #00150f80;
+  border: 1px solid var(--crt-rule);
+  padding: 0 0.75em;
+  gap: 0.75em;
+  white-space: nowrap;
+  font-weight: bold;
+}
+.crt-prompt:focus-within {
+  border-color: var(--crt-ink);
+}
+#terminal #find {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: 0;
+  min-width: 0;
+  height: clamp(38px, 8.3cqh, 54px);
+  font-size: max(1em, 16px);
+  font-weight: normal;
+  caret-color: var(--crt-ink);
+  caret-shape: block;
+}
+#find::placeholder {
+  color: var(--crt-muted);
+  opacity: 0.83;
+}
+#categories {
+  justify-content: flex-start;
+  gap: 0.7em;
+  padding: 1.8cqh 0;
+  border-bottom: 1px dashed var(--crt-rule);
+  font-size: 0.94em;
+}
+#categories button {
+  height: clamp(31px, 6.3cqh, 42px);
+  text-transform: uppercase;
+}
+#inventory,
+#record-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--crt-rule) transparent;
+  padding: 1.3cqh 0;
+}
+#inventory button {
+  width: 100%;
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 4.5ch 1fr 4.5ch 1.7ch;
+  gap: 0.5em;
+  min-height: clamp(34px, 7cqh, 46px);
+  padding: 0.45em 0.75em;
+  text-align: left;
+}
+#inventory button:not(.current) span:first-child,
+#inventory button:not(.current) span:nth-child(3) {
+  color: var(--crt-muted);
+}
+#inventory span:last-child {
+  text-align: center;
+}
+#inventory button.current span:first-child::before {
+  content: '›';
+  margin-left: -0.65ch;
+}
+#inventory button.current:focus-visible {
+  outline: 0;
+}
+#terminal #clear-query {
+  margin: auto;
+  text-decoration: underline;
+  padding: 1em 0;
+}
+.crt-help,
+.crt-actions {
+  border-top: 1px dashed var(--crt-rule);
+  padding-top: 1.8cqh;
+  text-align: center;
+  text-transform: uppercase;
+}
+#record-body {
+  margin: 2.5cqh 0;
+  padding: 0.45em 0.6em;
+  line-height: 1.5;
+}
+#terminal #record-body:focus-visible {
+  outline-offset: 1px;
+}
+#record-cover {
+  float: left;
+  width: min(26%, 32cqh);
+  margin: 0 1.25em 0.5em 0;
+  background: var(--crt-ink);
+}
+#record-cover img {
+  display: block;
+  width: 100%;
+  filter: grayscale(1) contrast(1.15);
+  mix-blend-mode: multiply;
+}
+#record-code {
+  text-transform: uppercase;
+  font-weight: bold;
+}
+#record-title {
+  font-size: 1.38em;
+  margin: 0.3em 0 0.5em;
+  line-height: 1.23;
+}
+#record-copy p {
+  margin: 0.55em 0 1em;
+}
+.crt-actions button {
+  height: 36px;
+  text-transform: uppercase;
+}
+#return-list {
+  font-weight: bold;
+}
+@media (hover: hover) {
+  #terminal button:hover:not(.current) {
+    background: #86ffad30;
+  }
+  #terminal #log-out:hover {
+    background: #15392a;
+    color: var(--crt-ink);
+  }
+}
+@container (max-width: 495px) {
+  .crt-bar {
+    margin-inline: 3cqw;
+  }
+  .crt-bar span:first-of-type,
+  .crt-heading strong span,
+  .crt-help {
+    display: none;
+  }
+  .crt-heading strong {
+    font-size: 1.05em;
+  }
+  #categories {
+    font-size: 0.89em;
+    gap: 0;
+    justify-content: space-between;
+  }
+  #inventory button {
+    grid-template-columns: 3.5ch 1fr 1.5ch;
+    min-height: 41px;
+  }
+  #inventory span:nth-child(3) {
+    display: none;
+  }
+  #record-copy {
+    clear: both;
+    padding-top: 0.2em;
+  }
+  #record-title {
+    font-size: 1.14em;
+  }
+}
+@container (max-width: 355px) {
+  .crt-prompt {
+    padding: 0 0.35em;
+    gap: 0.45em;
+  }
+  #find::placeholder {
+    font-size: 14px;
+  }
+}
+@container (max-height: 360px) {
+  .crt-heading,
+  .crt-help {
+    display: none;
+  }
+  .crt-bar {
+    margin-top: 2.5cqh;
+  }
+  .crt-prompt {
+    margin-top: 2cqh;
+  }
+  #categories {
+    padding: 1cqh 0;
+  }
+  #inventory button {
+    min-height: 32px;
+  }
+  #record-cover {
+    width: 18%;
+    margin-right: 0.9em;
+  }
+  #record-copy {
+    clear: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #terminal {
+    animation: refresh 0.19s ease-out;
+  }
+  @keyframes refresh {
+    from {
+      opacity: 0.1;
+      filter: brightness(1.85);
+    }
+  }
+}

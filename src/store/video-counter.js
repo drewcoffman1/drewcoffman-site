@@ -228,7 +228,8 @@ export function counter(brand) {
       0.022 * (1 - a * a) * (1 - b * b),
     )
   }
-  add(tube, 0, 0.468, 0.258, 'white', graphic(640, 480, display))
+  const glass = graphic(640, 480, display)
+  add(tube, 0, 0.468, 0.258, 'white', glass)
   for (let i = 0; i < 19; i++) box(-0.16 + i * 0.011, 0.187, 0.246, 0.005, 0.032, 0.002, '#736f65')
   for (let i = 0; i < 4; i++)
     box(0.126 + i * 0.034, 0.184, 0.247, 0.022, 0.014, 0.009, '#b8ae9f', 0.004)
@@ -284,5 +285,5 @@ export function counter(brand) {
   box(0, 0.261, 0.161, 0.107, 0.004, 0.002, '#ffb1a6', 0, 0.27, lit)
   for (const [target, set] of batches)
     for (const [mat, geos] of set) target.add(new T.Mesh(mergeGeometries(geos), mat))
-  return { group, terminal, scanner }
+  return { group, terminal, glass, scanner }
 }

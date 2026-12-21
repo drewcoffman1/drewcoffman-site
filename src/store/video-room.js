@@ -364,7 +364,7 @@ export function buildRoom(scene, movies, brand, gameLogo) {
   till.add(check.group)
   shadow(till, 0, 0, 4.42, 1.7)
   targets.push(
-    { obj: check.terminal, parent: till, action: 'directory' },
+    { obj: check.terminal, parent: till, action: 'computer' },
     { obj: check.scanner, parent: till, action: 'scan' },
   )
   const sign = fixtures(till)
@@ -387,6 +387,7 @@ export function buildRoom(scene, movies, brand, gameLogo) {
       [6.78, 4.47],
     ],
     screen: tv.screen,
+    computer: check,
     current: () => reel[program],
     channel(direction = 1) {
       program = (program + direction + reel.length) % reel.length

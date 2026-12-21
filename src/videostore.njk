@@ -17,6 +17,7 @@ permalink: /videostore/2026/
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/images/favicon.ico">
   <link rel="stylesheet" href="/store/video.css">
+  <link rel="stylesheet" href="/store/video-terminal.css">
   <script type="importmap">{"imports":{"three":"/store/vendor/build/three.module.min.js","three/addons/":"/store/vendor/examples/jsm/"}}</script>
 </head>
 <body>
@@ -28,6 +29,38 @@ permalink: /videostore/2026/
     <a id="exit" href="/movies/2026/">← Exit</a>
     <div id="caption" hidden></div>
     <button id="watch" hidden>Watch trailers</button>
+    <button id="log-in" hidden>Use checkout computer</button>
+    <section id="terminal" aria-label="Hollywood Video checkout computer" hidden>
+      <div class="crt-bar">
+        <strong>HOLLYWOOD VIDEO</strong><span>STORE 0111</span><span>11:11</span>
+        <button id="log-out" aria-label="Exit computer">[X]</button>
+      </div>
+      <div id="catalog">
+        <div class="crt-heading"><strong>Movie catalog <span>/ 2026</span></strong><output id="matches"></output></div>
+        <label class="crt-prompt">FIND &gt;<input id="find" type="search" aria-label="Search titles, rental numbers and reviews" placeholder="Title, # or review" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+        <div id="categories" role="group" aria-label="Filter catalog">
+          <button data-pick="" aria-pressed="true">All</button>
+          <button data-pick="★" aria-pressed="false">★ All-timers</button>
+          <button data-pick="❤" aria-pressed="false">♥ Liked</button>
+        </div>
+        <div id="inventory" aria-label="Matching movies"></div>
+        <button id="clear-query" hidden>No matches. Clear search</button>
+        <div class="crt-help">↑↓ Select　 Enter Review　 Esc Exit</div>
+      </div>
+      <div id="record" hidden>
+        <div id="record-body" tabindex="0" role="region" aria-labelledby="record-title">
+          <div id="record-cover"><img alt=""></div>
+          <div id="record-code"></div>
+          <h2 id="record-title"></h2>
+          <div id="record-copy"></div>
+        </div>
+        <div class="crt-actions">
+          <button id="older">← Prev</button>
+          <button id="return-list">Catalog</button>
+          <button id="newer">Next →</button>
+        </div>
+      </div>
+    </section>
     <div id="tube" hidden>
       <div id="tuning" role="status">Loading trailer…</div>
       <div id="signal"></div>

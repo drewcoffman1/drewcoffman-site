@@ -179,8 +179,7 @@ function exterior(c, w, h) {
     sheen.addColorStop(1, '#0b06192d')
     rect(x, 0, 333, h, sheen)
   }
-  for (const x of [424, 596]) rect(x, 170, 2, 354, '#110f29')
-  glow(510, 588, 196, '#fa2873')
+  glow(510, 602, 196, '#fa2873')
 }
 
 function openSign(c, w, h) {
@@ -226,17 +225,30 @@ export function storefront() {
     )
     mesh.position.set(x, y, z)
     group.add(mesh)
+    return mesh
   }
   pane(painted(2000, 960, exterior, 11), 10, 4.8, 0, 2.4, -0.068, false)
-  pane(painted(512, 260, openSign), 1.3, 0.66, -2.45, 1.79, 0.108, true)
+  // The neon faces the parking lot. From checkout we see the back of the tubes.
+  const sign = pane(painted(512, 260, openSign), 1.3, 0.66, -2.45, 1.79, 0.108, true)
+  sign.rotation.y = Math.PI
+  sign.material.side = T.DoubleSide
+  sign.material.forceSinglePass = true
   const seams = [],
     glints = []
+  // Suspend the oval from the upper window rail, just inside the glass.
+  const rail = 3.92
+  const rim = sign.position.y + 0.18
+  for (const offset of [-0.33, 0.33]) {
+    const x = sign.position.x + offset
+    seams.push(new T.BoxGeometry(0.012, rail - rim, 0.012).translate(x, (rail + rim) / 2, 0.097))
+    seams.push(new T.BoxGeometry(0.036, 0.052, 0.018).translate(x, rim + 0.02, 0.097))
+  }
   for (let i = 0; i <= 6; i++) {
     const x = ((i - 3) * 10) / 6
     seams.push(new T.BoxGeometry(0.082, 4.8, 0.15).translate(x, 2.4, 0.009))
     glints.push(new T.BoxGeometry(0.01, 4.8, 0.01).translate(x - 0.03, 2.4, 0.086))
   }
-  for (const y of [0.11, 3.92, 4.72]) {
+  for (const y of [0.11, rail, 4.72]) {
     seams.push(new T.BoxGeometry(10, 0.15, 0.17).translate(0, y, 0.017))
     glints.push(new T.BoxGeometry(10, 0.009, 0.005).translate(0, y + 0.063, 0.104))
   }
