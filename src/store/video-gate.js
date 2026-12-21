@@ -55,8 +55,25 @@ function fencing() {
   })
 }
 
-export function gameStore(logo, invalidate) {
+export function gameInterior(invalidate) {
   const group = games(invalidate)
+  const demo = kiosk()
+  demo.group.position.set(0, 0, -1.65)
+  group.add(demo.group)
+  return { group, demo }
+}
+
+export function kioskView(aspect, point) {
+  const height = Math.max(2.44, 2.32 / aspect)
+  return {
+    eye: point(0, 1.52, 1.03),
+    look: point(0, 1.17, -1.65),
+    fov: (Math.atan(height / 4.47) * 360) / Math.PI,
+  }
+}
+
+export function gameStore(logo, invalidate) {
+  const { group, demo } = gameInterior(invalidate)
   const steel = [],
     trim = []
   const mesh = fencing()
@@ -113,8 +130,5 @@ export function gameStore(logo, invalidate) {
   )
   const sign = panel(group, logo, 0, 3.53, 0.269, 2.49, 1.6, true)
   sign.rotation.z = -0.065
-  const demo = kiosk()
-  demo.group.position.set(0, 0, -1.65)
-  group.add(demo.group)
   return { group, sign, demo }
 }

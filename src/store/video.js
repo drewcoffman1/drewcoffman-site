@@ -162,7 +162,7 @@ document.addEventListener('visibilitychange', () => {
 function fallback() {
   shop?.stopTV()
   $('terminal').hidden = $('log-in').hidden = true
-  $('watch').hidden = true
+  $('watch').hidden = $('kiosk').hidden = true
   $('opening').hidden = true
   $('store').hidden = true
   $('near').hidden = $('route').hidden = $('caption').hidden = true
@@ -170,7 +170,11 @@ function fallback() {
   if (!directory.open && !review.open) directory.showModal()
 }
 async function init() {
-  const [T, { buildRoom }] = await Promise.all([import('three'), import('./video-room.js')])
+  const [T, { buildRoom }, { kioskView }] = await Promise.all([
+    import('three'),
+    import('./video-room.js'),
+    import('./video-gate.js'),
+  ])
   const canvas = $('store')
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
   const scene = new T.Scene(),
@@ -181,8 +185,12 @@ async function init() {
   await Promise.all([brand.decode(), gameLogo.decode()])
   const room = buildRoom(scene, movies, brand, gameLogo, invalidate)
   const stops = ['Checkout', 'Movie wall', 'Staff picks', 'Game Crazy']
-  let pos = 1,
-    side = 0,
+  const playDemo = $('kiosk')
+  const canEmbed = isSecureContext && 'credentialless' in HTMLIFrameElement.prototype
+  if (canEmbed) playDemo.textContent = 'Play The Simpsons: Hit & Run'
+  const returning = location.hash === '#kiosk'
+  let pos = returning ? 3 : 1,
+    side = returning ? -1 : 0,
     watching = false,
     transition,
     pointed,
@@ -245,14 +253,7 @@ async function init() {
   function view() {
     if (watching) return televisionView()
     if (atComputer()) return computerView()
-    if (pos === 3 && side) {
-      const height = Math.max(2.44, 2.32 / cam.aspect)
-      return {
-        eye: world(0, 1.52, 1.03),
-        look: world(0, 1.17, -1.65),
-        fov: (Math.atan(height / 4.47) * 360) / Math.PI,
-      }
-    }
+    if (pos === 3 && side) return kioskView(cam.aspect, world)
     const [w, h] = room.sizes[pos]
     const aspect = cam.aspect
     const visibleWidth = side ? w * 0.56 : w
@@ -298,6 +299,7 @@ async function init() {
     $('controls').hidden = watching
     $('exit').hidden = watching || atComputer()
     $('log-in').hidden = pos !== 0 || atComputer()
+    playDemo.hidden = pos !== 3 || !side
     $('reel').hidden = !watching
     const movie = currentMovie()
     watch.hidden = pos !== 2 || watching || !movie
@@ -346,7 +348,7 @@ async function init() {
             computer: 'Use checkout computer',
             play: 'Watch trailer · ' + currentMovie().title,
             channel: 'Next staff pick',
-            demo: side ? 'Play demo' : 'Enter Game Crazy',
+            demo: side ? playDemo.textContent : 'Enter Game Crazy',
           }[item.action] || ''
       : ''
     if (watching || !caption.textContent) caption.hidden = true
@@ -357,6 +359,8 @@ async function init() {
     hint(null)
     const turn = nextPos !== pos
     if (!turn && side === nextSide && watching === tv) return
+    if (location.hash === '#kiosk')
+      history.replaceState(history.state, '', location.pathname + location.search)
     if (watching) stopTV()
     if (atComputer()) {
       computer.hide()
@@ -417,6 +421,17 @@ async function init() {
     else travel(side ? pos : 1, 0)
   }
   $('place').onclick = home
+  playDemo.onclick = () => {
+    sound('demo')
+    if (canEmbed) {
+      // Restore this view even if the browser discards the WebGL page during play.
+      history.replaceState(history.state, '', '#kiosk')
+      location.assign('game-crazy/')
+      return
+    }
+    demoStart = performance.now()
+    invalidate()
+  }
   near.onclick = () => travel(pos, side ? 0 : -1)
   $('left').onclick = () => move(-1)
   $('right').onclick = () => move(1)
@@ -475,10 +490,7 @@ async function init() {
     if (item.action === 'scan') return sound('scan')
     if (item.action === 'demo') {
       if (!side) return travel(3, -1)
-      sound('demo')
-      demoStart = performance.now()
-      invalidate()
-      return
+      return playDemo.click()
     }
     if (item.action === 'channel') return changeChannel(1)
     if (item.action === 'play') return watch.click()

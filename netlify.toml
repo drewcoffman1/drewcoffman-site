@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# Only the kiosk needs shared memory. Keep the trailer wall on the normal policy.
+[[headers]]
+  for = "/videostore/2026/game-crazy/*"
+  [headers.values]
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Embedder-Policy = "require-corp"
+
 [[headers]]
   for = "/store/aa5c4757928547d0/*"
   [headers.values]

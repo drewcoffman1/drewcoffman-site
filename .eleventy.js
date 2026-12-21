@@ -1,5 +1,17 @@
 const { archive, prose, site } = require('./scripts/archive.cjs')
 module.exports = function (config) {
+  // Mirror the kiosk's Netlify headers for local play on localhost.
+  config.setServerOptions({
+    middleware: [
+      (req, res, next) => {
+        if (req.url.startsWith('/videostore/2026/game-crazy/')) {
+          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+          res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+        }
+        next()
+      },
+    ],
+  })
   let library
   config.on('eleventy.before', () => {
     library = archive()

@@ -1,0 +1,35 @@
+---
+permalink: /videostore/2026/game-crazy/
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#170d2e">
+  <meta name="robots" content="noindex">
+  <title>The Simpsons: Hit &amp; Run · Game Crazy</title>
+  <link rel="icon" href="/images/favicon.ico">
+  <link rel="stylesheet" href="/store/video.css">
+  <script type="importmap">{"imports":{"three":"/store/vendor/build/three.module.min.js","three/addons/":"/store/vendor/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+  <section id="floor" aria-label="Game Crazy demo kiosk">
+    <canvas id="store" aria-hidden="true"></canvas>
+    <div id="tube" hidden>
+      <div id="game-message" role="status">Starting game…</div>
+      <iframe id="game-screen" hidden credentialless title="The Simpsons: Hit &amp; Run"
+        sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+        allow="cross-origin-isolated; autoplay; gamepad" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </section>
+  <nav id="game-bar" aria-label="Game Crazy">
+    <button id="leave-game">← Back</button>
+    <strong>The Simpsons: Hit &amp; Run</strong>
+    <button id="expand-game" hidden>Full screen</button>
+  </nav>
+</main>
+<script type="module" src="/store/video-demo.js"></script>
+</body>
+</html>
