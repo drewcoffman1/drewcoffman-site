@@ -1,4 +1,5 @@
 import { trailerPlayer } from './video-trailers.js'
+import { openAmbience } from './video-ambience.js'
 
 const $ = (id) => document.getElementById(id)
 const movies = Array.from(document.querySelectorAll('#titles a'), (a) => ({
@@ -96,26 +97,22 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && !review.open) shop?.home()
 })
 
-// A quiet air vent and short plastic clicks, generated locally after interaction.
-let ctx, noise
+// Unlock the sound on a user gesture, including touchend on mobile Safari.
+let ctx, noise, moveAudio
 function startSound() {
-  if (!window.AudioContext) return
+  if (!window.AudioContext || document.hidden) return
   if (!ctx) {
-    ctx = new AudioContext()
+    try {
+      ctx = new AudioContext()
+    } catch {
+      return
+    }
     noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
     const a = noise.getChannelData(0)
     for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1
-    const vent = ctx.createBufferSource(),
-      low = ctx.createBiquadFilter(),
-      vol = ctx.createGain()
-    vent.buffer = noise
-    vent.loop = true
-    low.frequency.value = 330
-    vol.gain.value = 0.039
-    vent.connect(low).connect(vol).connect(ctx.destination)
-    vent.start()
+    moveAudio = openAmbience(ctx, noise)
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  if (ctx.state !== 'running') ctx.resume().catch(() => {})
 }
 function sound(name) {
   if (!ctx) return
@@ -142,16 +139,16 @@ function sound(name) {
     pulse(0, 0.24, 4400, 0.09)
     pulse(0.08, 0.14, 498, 0.034, true)
   } else if (name === 'move') {
-    pulse(0, 0.46, 500, 0.21)
-    pulse(0.23, 0.48, 405, 0.2)
+    pulse(0, 0.46, 500, 0.134)
+    pulse(0.23, 0.48, 405, 0.124)
   } else if (name === 'case') {
     pulse(0, 0.24, 1650, 0.13)
     pulse(0.095, 0.1, 3500, 0.13)
     pulse(0.11, 0.085, 420, 0.042, true)
   } else pulse(0, 0.095, 2700, 0.11)
 }
-for (const type of ['pointerdown', 'keydown'])
-  document.addEventListener(type, startSound, { passive: true })
+for (const type of ['pointerdown', 'touchend', 'keydown', 'click'])
+  document.addEventListener(type, startSound, { passive: true, capture: true })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) ctx?.suspend().catch(() => {})
   else if (ctx) startSound()
@@ -327,6 +324,7 @@ async function init() {
     watching = tv
     pos = nextPos
     side = nextSide
+    moveAudio?.(pos, !!side, watching)
     label()
     const next = view()
     transition = {
@@ -342,6 +340,7 @@ async function init() {
   }
   function stopTV() {
     watching = false
+    moveAudio?.(pos, !!side, false)
     player.stop()
     room.screen.material.color.setHex(0xffffff)
     label()
