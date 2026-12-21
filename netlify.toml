@@ -4,3 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+[[headers]]
+  for = "/store/aa5c4757928547d0/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
