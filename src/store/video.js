@@ -179,7 +179,7 @@ async function init() {
   const brand = document.querySelector('.logo'),
     gameLogo = $('game-sign')
   await Promise.all([brand.decode(), gameLogo.decode()])
-  const room = buildRoom(scene, movies, brand, gameLogo)
+  const room = buildRoom(scene, movies, brand, gameLogo, invalidate)
   const stops = ['Checkout', 'Movie wall', 'Staff picks', 'Game Crazy']
   let pos = 1,
     side = 0,

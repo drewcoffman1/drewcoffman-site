@@ -216,7 +216,7 @@ function imagesToMap(image) {
   return map
 }
 
-export function buildRoom(scene, movies, brand, gameLogo) {
+export function buildRoom(scene, movies, brand, gameLogo, invalidate) {
   scene.background = new T.Color(0x241635)
   scene.fog = new T.FogExp2(0x2b1350, 0.039)
   scene.add(new T.HemisphereLight(0xfffaff, 0xaba0d9, 1.85))
@@ -360,7 +360,7 @@ export function buildRoom(scene, movies, brand, gameLogo) {
     tape(staff, x, fav.top - (1 + Math.floor(j / 4)) * step, picks[j])
   }
   f.finish()
-  const check = counter(brand)
+  const check = counter(brand, invalidate)
   till.add(check.group)
   shadow(till, 0, 0, 4.42, 1.7)
   targets.push(

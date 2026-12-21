@@ -3,17 +3,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { painted } from './textures.js'
 
-function star(c, x, y, r) {
-  c.beginPath()
-  for (let i = 0; i < 10; i++) {
-    const t = (i * 0.2 - 0.5) * Math.PI
-    const d = r * (i % 2 ? 0.44 : 1)
-    c.lineTo(x + d * Math.cos(t), y + d * Math.sin(t))
-  }
-  c.closePath()
-  c.fill()
-}
-
 function fascia(c, w, h, brand) {
   c.fillStyle = '#37265c'
   c.fillRect(0, 0, w, h)
@@ -59,43 +48,17 @@ function display(c, w, h) {
   c.fillRect(0, 0, w, 145)
 }
 
-function packaging(c) {
-  const labels = [
-    ['STAR POP', '#f01a27', '#ffe43e'],
-    ['COSMIC', '#234fd8', '#ffffff'],
-    ['SOUR BITES', '#7ac835', '#feffc0'],
-    ['MILK CHOC', '#613424', '#fffad4'],
-    ['CARAMELS', '#e6651a', '#ffebaf'],
-    ['JELLY BEANS', '#aa145e', '#fff2cf'],
-  ]
-  labels.forEach(([title, base, ink], i) => {
-    c.save()
-    c.translate(0, 128 * i)
-    c.fillStyle = base
-    c.fillRect(0, 0, 512, 128)
-    c.fillStyle = '#ffffff29'
-    for (let j = 20; j < 530; j += 71) star(c, j, 16 + (j % 90), 36)
-    c.font = 'italic 900 82px "Arial Black",Arial,sans-serif'
-    c.textAlign = 'center'
-    c.lineWidth = 12
-    c.strokeStyle = '#331542'
-    c.strokeText(title, 252, 94, 455)
-    c.fillStyle = ink
-    c.fillText(title, 252, 94, 455)
-    c.restore()
-  })
+function rewindLabel(c) {
   c.fillStyle = '#fffce4'
-  c.fillRect(0, 768, 512, 256)
+  c.fillRect(0, 0, 512, 128)
   c.fillStyle = '#311449'
   c.font = 'bold 59px Arial'
-  c.fillText('REWIND', 22, 857)
-  c.font = 'italic bold 47px Arial'
-  c.fillText('HOLLYWOOD VIDEO', 16, 1004)
-  for (let i = 312; i < 490; i += 7) c.fillRect(i, 790, (i % 5) + 1, 79)
+  c.fillText('REWIND', 22, 89)
+  for (let i = 312; i < 490; i += 7) c.fillRect(i, 22, (i % 5) + 1, 79)
 }
 
 // Separate static batches for the counter and each interactive prop.
-export function counter(brand) {
+export function counter(brand, invalidate) {
   const group = new T.Group(),
     terminal = new T.Group(),
     scanner = new T.Group()
@@ -108,7 +71,7 @@ export function counter(brand) {
   const lit = new T.MeshBasicMaterial({ vertexColors: true })
   const graphic = (w, h, fn) =>
     new T.MeshBasicMaterial({ map: painted(w, h, fn, 8), vertexColors: true })
-  const labels = graphic(512, 1024, packaging)
+  const rewind = graphic(512, 128, rewindLabel)
   const shade = new T.MeshBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -141,12 +104,6 @@ export function counter(brand) {
   function shadow(x, z, w, d) {
     add(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), x, 1.021, z, 'white', shade)
   }
-  function decal(x, y, z, w, h, row) {
-    const p = new T.PlaneGeometry(w, h),
-      uv = p.attributes.uv
-    for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (row + 1 - 0.95 * uv.getY(j)) / 8)
-    add(p, x, y, z, 'white', labels)
-  }
   const purple = '#49216a',
     black = '#1c1926',
     silver = '#aaa5a1',
@@ -169,22 +126,41 @@ export function counter(brand) {
   box(0, 0.987, 0, 4.05, 0.066, 0.902, '#e5dccf', 0.023)
   for (let i = 0; i < 3; i++) box(0, 0.97 + i * 0.012, 0.451, 4, 0.003, 0.001, '#a09997')
 
-  // Tilted theater candy display.
-  shadow(1.295, 0, 1.3, 0.85)
-  box(1.29, 1.058, 0, 1.02, 0.071, 0.68, black, 0.012)
-  for (const x of [0.794, 1.786]) box(x, 1.245, -0.245, 0.032, 0.38, 0.144, purple, 0.009)
-  for (let i = 0; i < 3; i++) {
-    const y = 1.09 + i * 0.122,
-      z = 0.229 - i * 0.224
-    box(1.29, y, z, 0.978, 0.033, 0.229, '#353040')
-    box(1.29, y - 0.026, z + 0.1, 0.987, 0.079, 0.036, '#ae2362', 0.006)
-    box(1.29, y + 0.01, z + 0.115, 0.987, 0.012, 0.013, '#ffa72e')
-    for (let j = 0; j < 3; j++) {
-      const x = 0.984 + j * 0.306,
-        row = (2 * i + j) % 6
-      for (let n = 0; n < 2; n++)
-        box(x, y + 0.08, z + 0.03 - n * 0.058, 0.289, 0.151, 0.056, ivory, 0.005)
-      for (let k = 0; k < 2; k++) decal(x, y + 0.045 + 0.071 * k, z + 0.059, 0.285, 0.069, row)
+  // Two facings per flavor, with extra stock behind each one.
+  const candy = new T.TextureLoader().load('/store/candy.webp', invalidate)
+  candy.colorSpace = T.SRGBColorSpace
+  candy.anisotropy = 4
+  const fronts = new T.MeshBasicMaterial({ map: candy, vertexColors: true })
+  const cartons = [
+    [0.118, 0.058, '#67391e'], // Sno-Caps
+    [0.118, 0.059, '#ffd329'], // Raisinets
+    [0.114, 0.068, '#faf9f5'], // Junior Mints
+    [0.114, 0.068, '#eedcba'], // Whoppers
+    [0.121, 0.068, '#499307'], // Mike and Ike
+    [0.108, 0.07, '#ffcf12'], // Sugar Babies
+  ]
+  shadow(1.29, 0.125, 1.06, 0.52)
+  box(1.29, 1.039, 0.125, 0.8, 0.038, 0.29, black, 0.006)
+  for (let i = 0; i < 2; i++) {
+    const y = 1.136 - i * 0.078,
+      z = 0.056 + i * 0.138
+    box(1.29, (y + 1.04) / 2, z, 0.78, y - 1.04, 0.138, black)
+    box(1.29, y - 0.009, z + 0.069, 0.79, 0.028, 0.01, purple, 0.003)
+    box(1.29, y + 0.002, z + 0.075, 0.79, 0.003, 0.002, '#e5b356')
+    for (let j = 0; j < 6; j++) {
+      const index = i * 3 + Math.floor(j / 2)
+      const [w, h, tint] = cartons[index]
+      const x = 1.29 + (j - 2.5) * 0.127
+      const center = y + h / 2
+      for (let n = 0; n < 5; n++)
+        box(x, center, z + 0.05 - n * 0.025, w, h, 0.023, tint, 0.001, -0.07)
+      const face = new T.PlaneGeometry(w - 0.001, h - 0.001)
+      const uv = face.attributes.uv
+      // Exclude the four pixels of bleed on each edge of the 152px rows.
+      for (let k = 0; k < uv.count; k++) {
+        uv.setY(k, 1 - (index + (4 + 144 * (1 - uv.getY(k))) / 152) / cartons.length)
+      }
+      add(face.rotateX(-0.07), x, center + 0.0008, z + 0.062, 'white', fronts)
     }
   }
   // Rental cases, raised rims and spine labels.
@@ -196,7 +172,7 @@ export function counter(brand) {
         y = 1.043 + i * 0.046
       box(u, y, v, 0.32, 0.044, 0.194, i % 3 === 0 ? '#372074' : black, 0.009)
       box(u, y + 0.014, v, 0.316, 0.004, 0.197, '#41394b')
-      decal(u, y - 0.003, v + 0.099, 0.17, 0.033, 6)
+      add(new T.PlaneGeometry(0.17, 0.033), u, y - 0.003, v + 0.099, 'white', rewind)
       box(u - 0.125, y, v + 0.098, 0.036, 0.027, 0.003, i % 2 ? '#ffa51e' : '#f02a44')
     }
   }
