@@ -55,8 +55,8 @@ function fencing() {
   })
 }
 
-export function gameStore(logo) {
-  const group = games()
+export function gameStore(logo, invalidate) {
+  const group = games(invalidate)
   const steel = [],
     trim = []
   const mesh = fencing()

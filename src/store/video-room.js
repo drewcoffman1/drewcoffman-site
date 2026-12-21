@@ -237,7 +237,7 @@ export function buildRoom(scene, movies, brand, gameLogo, invalidate) {
   const main = place(scene, new T.Group())
   const staff = place(scene, new T.Group(), 6.8, 0, 3.15, -pi / 2)
   const till = place(scene, new T.Group(), -5.95, 0, 3.15, pi / 2)
-  const { group: games, sign: gate, demo } = gameStore(imagesToMap(gameLogo))
+  const { group: games, sign: gate, demo } = gameStore(imagesToMap(gameLogo), invalidate)
   place(scene, games, 0, 0, 7.47, pi)
   for (const side of [-1, 1]) shadow(games, side * 3.08, 0.25, 2.04, 1.05)
   const origins = [till, main, staff, games]
