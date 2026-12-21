@@ -1,8 +1,11 @@
+import { trailerPlayer } from './video-trailers.js'
+
 const $ = (id) => document.getElementById(id)
 const movies = Array.from(document.querySelectorAll('#titles a'), (a) => ({
   a,
   title: a.querySelector('b').textContent,
   badge: a.dataset.rating,
+  trailer: a.dataset.trailer,
   year: a.dataset.year,
   img: a.querySelector('img'),
   review: a.querySelector('template').content,
@@ -155,6 +158,8 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function fallback() {
+  shop?.stopTV()
+  $('watch').hidden = true
   $('opening').hidden = true
   $('store').hidden = true
   $('near').hidden = $('route').hidden = $('caption').hidden = true
@@ -175,6 +180,7 @@ async function init() {
   const stops = ['Checkout', 'Movie wall', 'Staff picks', 'Game Crazy']
   let pos = 1,
     side = 0,
+    watching = false,
     transition,
     pointed,
     frame = 0,
@@ -183,11 +189,33 @@ async function init() {
     demoTimer
   const nav = $('route'),
     near = $('near')
+  const player = trailerPlayer(() => changeChannel(1))
+  const watch = $('watch')
+  const tube = $('tube')
+  const currentMovie = () => movies[room.current()]
   const ray = new T.Raycaster(),
     aim = new T.Vector3()
   const activeTargets = () => room.targets.filter((t) => t.parent === room.origins[pos])
   const world = (x, y, z) => room.origins[pos].localToWorld(new T.Vector3(x, y, z))
+  function televisionView() {
+    // Match the flat player to the inscribed rectangle of the 4:3 curved glass.
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    const height = Math.round(Math.max(200, Math.min(w * 0.67, h * 0.625)))
+    const top = Math.round((h - height) / 2 - Math.min(height * 0.126, (h - height) * 0.22))
+    tube.style.width = Math.round((height * 4) / 3) + 'px'
+    tube.style.height = height + 'px'
+    tube.style.top = top + 'px'
+    const offset = (top + height / 2 - h / 2) / height
+    const screenPoint = (z) => room.screen.localToWorld(new T.Vector3(0, offset, z))
+    return {
+      eye: screenPoint(2.02),
+      look: screenPoint(0.02),
+      fov: (Math.atan(h / (4 * height)) * 360) / Math.PI,
+    }
+  }
   function view() {
+    if (watching) return televisionView()
     if (pos === 3 && side) {
       const height = Math.max(2.44, 2.32 / cam.aspect)
       return {
@@ -238,6 +266,12 @@ async function init() {
     if (!frame) frame = requestAnimationFrame(render)
   }
   function label() {
+    $('controls').hidden = $('exit').hidden = watching
+    $('reel').hidden = !watching
+    const movie = currentMovie()
+    watch.hidden = pos !== 2 || watching || !movie
+    if (!watch.hidden) watch.textContent = 'Watch trailer · ' + movie.title
+    if (watching) $('on-air').textContent = $('on-air').title = movie.title
     $('place').textContent = side
       ? pos === 3
         ? 'Demo kiosk'
@@ -276,19 +310,21 @@ async function init() {
         ? movies[item.i].title
         : {
             directory: 'Movie directory',
-            play: movies[room.current()].title,
+            play: 'Watch trailer · ' + currentMovie().title,
             channel: 'Next staff pick',
             demo: side ? 'Play demo' : 'Enter Game Crazy',
           }[item.action] || ''
       : ''
-    if (!caption.textContent) caption.hidden = true
+    if (watching || !caption.textContent) caption.hidden = true
     invalidate()
   }
-  function travel(nextPos, nextSide) {
+  function travel(nextPos, nextSide, tv = false) {
     if (selection || review.open || directory.open) return
     hint(null)
     const turn = nextPos !== pos
-    if (!turn && side === nextSide) return
+    if (!turn && side === nextSide && watching === tv) return
+    if (watching) stopTV()
+    watching = tv
     pos = nextPos
     side = nextSide
     label()
@@ -301,15 +337,44 @@ async function init() {
       next,
       length: quiet.matches ? 0 : turn ? 810 : 525,
     }
-    sound('move')
+    sound(watching ? 'channel' : 'move')
     invalidate()
   }
+  function stopTV() {
+    watching = false
+    player.stop()
+    room.screen.material.color.setHex(0xffffff)
+    label()
+  }
+  function changeChannel(direction) {
+    room.channel(direction)
+    label()
+    sound('channel')
+    if (watching && !transition) player.play(currentMovie())
+    invalidate()
+  }
+  watch.onclick = () => {
+    travel(pos, side, true)
+    $('leave-tv').focus({ preventScroll: true })
+  }
+  $('leave-tv').onclick = () => {
+    travel(pos, side)
+    watch.focus({ preventScroll: true })
+  }
+  $('tv-review').onclick = () => {
+    $('leave-tv').click()
+    read(room.current())
+  }
+  $('rewind').onclick = () => changeChannel(-1)
+  $('forward').onclick = () => changeChannel(1)
   function move(d) {
-    if (side && pos !== 3) travel(pos, -side)
+    if (watching) changeChannel(d)
+    else if (side && pos !== 3) travel(pos, -side)
     else travel((pos + d + stops.length) % stops.length, 0)
   }
   function home() {
-    travel(side ? pos : 1, 0)
+    if (watching) $('leave-tv').click()
+    else travel(side ? pos : 1, 0)
   }
   $('place').onclick = home
   near.onclick = () => travel(pos, side ? 0 : -1)
@@ -327,6 +392,7 @@ async function init() {
     let found,
       nearest = Infinity
     for (const t of activeTargets()) {
+      if (watching && t.action !== 'channel' && t.i == null) continue
       const [h] = ray.intersectObject(t.obj, true)
       if (h && h.distance < nearest) {
         nearest = h.distance
@@ -372,13 +438,9 @@ async function init() {
       invalidate()
       return
     }
-    if (item.action === 'channel') {
-      room.channel()
-      sound('channel')
-      invalidate()
-      return
-    }
-    if (item.action === 'play') return read(room.current())
+    if (item.action === 'channel') return changeChannel(1)
+    if (item.action === 'play') return watch.click()
+    if (watching) $('leave-tv').click()
     if (quiet.matches) return read(item.i)
     selection = { item, t: performance.now() }
     nav.inert = true
@@ -402,6 +464,10 @@ async function init() {
       set(eye, target, T.MathUtils.lerp(a.fov, a.next.fov, k))
       if (k === 1) transition = null
       else invalidate()
+    }
+    if (watching && !transition && tube.hidden) {
+      room.screen.material.color.setHex(0x000000)
+      player.play(currentMovie())
     }
     if (selection && now - selection.t > 220) {
       if (!directory.open && !review.open) read(selection.item.i)
@@ -438,7 +504,7 @@ async function init() {
   new ResizeObserver(resize).observe($('floor'))
   label()
   resize()
-  return { move, home }
+  return { move, home, stopTV }
 }
 init()
   .then((api) => (shop = api))

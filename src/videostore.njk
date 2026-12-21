@@ -27,8 +27,18 @@ permalink: /videostore/2026/
     <div id="opening" role="status"><img class="logo" src="/store/hollywood-video.jpg" alt="Hollywood Video">Opening the store…</div>
     <a id="exit" href="/movies/2026/">← Exit</a>
     <div id="caption" hidden></div>
+    <button id="watch" hidden>Watch trailers</button>
+    <div id="tube" hidden>
+      <div id="tuning" role="status">Loading trailer…</div>
+      <div id="signal"></div>
+      <div id="no-signal" hidden>
+        <span id="signal-status" role="status">Trailer unavailable here</span>
+        <button id="retry" hidden>Try again</button>
+        <a id="youtube" target="_blank" rel="noopener">Watch on YouTube ↗</a>
+      </div>
+    </div>
   </section>
-  <nav aria-label="Video store">
+  <nav id="controls" aria-label="Video store">
     <button id="browse" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Directory</button>
     <div id="route">
       <button id="left" aria-label="Previous view">←</button>
@@ -37,6 +47,13 @@ permalink: /videostore/2026/
     </div>
     <button id="surprise"><svg viewBox="0 0 24 24"><path d="M2 6h3c6 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3.5-1.5 4.5-3M14 9c1-1.5 2.5-3 4-3h4m-4-4 4 4-4 4"/></svg>Surprise me</button>
     <button id="near" hidden>Step closer</button>
+  </nav>
+  <nav id="reel" aria-label="Staff pick trailers" hidden>
+    <button id="leave-tv">← Back</button>
+    <button id="rewind" aria-label="Previous trailer">◀◀</button>
+    <span id="on-air" aria-live="polite"></span>
+    <button id="forward" aria-label="Next trailer">▶▶</button>
+    <button id="tv-review">Review</button>
   </nav>
 </main>
 <dialog id="directory" aria-labelledby="headline">
@@ -53,7 +70,7 @@ permalink: /videostore/2026/
   <div id="titles">
     {% for group in library.years %}{% if group.kind == 'movies' and group.year == '2026' %}
     {% for movie in group.items | reverse %}
-    <a href="{{ movie.path }}" data-rating="{{ movie.badge or '' }}" data-year="{{ movie.year or '' }}">
+    <a href="{{ movie.path }}" data-rating="{{ movie.badge or '' }}" data-year="{{ movie.year or '' }}"{% if movie.badge and trailers[movie.id] %} data-trailer="{{ trailers[movie.id] }}"{% endif %}>
       <img width="56" height="84" src="{{ movie.image | asset }}" alt="">
       <span><b>{{ movie.title | escape }}</b>{% if movie.year %}<small>{{ movie.year }}</small>{% endif %}</span>
       {% if movie.badge %}<em aria-label="{{ movie.distinction }}">{{ movie.badge }}</em>{% endif %}

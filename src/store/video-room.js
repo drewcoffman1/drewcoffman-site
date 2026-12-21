@@ -337,17 +337,23 @@ export function buildRoom(scene, movies, brand, gameLogo) {
   f.box(0, base - 0.12, 0.94, 2, 0.044, 0.03, 0xf0be56)
   place(staff, tv.group, 0, base - 0.008, 0.455).scale.setScalar(0.94)
   const screenMat = tv.screen.material
+  // Keep all the cases on the shelf even if a new pick has no trailer yet.
+  const reel = picks.filter((i) => movies[i].trailer)
   let program = 0
   function tune() {
     screenMat.map?.dispose()
-    screenMat.map = tvProgram(movies[picks[program]])
+    screenMat.map = tvProgram(movies[reel[program]])
     screenMat.needsUpdate = true
   }
-  tune()
-  targets.push(
-    { obj: tv.screen, parent: staff, action: 'play' },
-    { obj: tv.vcr, parent: staff, action: 'channel' },
-  )
+  if (reel.length) {
+    tune()
+    targets.push(
+      { obj: tv.screen, parent: staff, action: 'play' },
+      { obj: tv.vcr, parent: staff, action: 'channel' },
+    )
+  } else {
+    screenMat.color.setHex(0x090912)
+  }
   surface(staff, imagesToMap(brand), 0, 0.595, 0.47, 1.46, 0.716)
   for (let j = 0; j < picks.length; j++) {
     const x = [-1.956, -1.389, 1.389, 1.956][j % 4]
@@ -380,9 +386,10 @@ export function buildRoom(scene, movies, brand, gameLogo) {
       [4.9, fav.height],
       [6.78, 4.47],
     ],
-    current: () => picks[program],
-    channel() {
-      program = (program + 1) % picks.length
+    screen: tv.screen,
+    current: () => reel[program],
+    channel(direction = 1) {
+      program = (program + direction + reel.length) % reel.length
       tune()
     },
   }

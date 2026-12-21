@@ -494,3 +494,93 @@ article {
     }
   }
 }
+
+/* The camera faces the glass squarely in trailer mode. The player fills just
+   the glass, with the original cabinet, buttons and deck still in the scene. */
+#tube {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #040409;
+  font: var(--mono);
+  color: #88ffdc;
+}
+#signal,
+#signal iframe {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#tuning,
+#no-signal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 12px;
+}
+#no-signal a {
+  padding: 12px;
+  color: white;
+}
+#retry {
+  border: 1px solid currentColor;
+}
+#watch {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: var(--mono);
+  color: var(--paper);
+  background: var(--ink);
+}
+#watch:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+#reel {
+  display: grid;
+  grid-template-columns: 1fr 44px minmax(0, min(48vw, 460px)) 44px 1fr;
+}
+#leave-tv {
+  justify-self: start;
+}
+#tv-review {
+  justify-self: end;
+}
+#rewind,
+#forward {
+  padding: 0;
+  color: var(--gold);
+  letter-spacing: -2px;
+  font:
+    14px Arial,
+    sans-serif;
+}
+#on-air {
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font:
+    bold italic 18px Arial,
+    sans-serif;
+}
+@media (max-width: 740px) {
+  #reel {
+    grid-template-columns: 60px 44px 1fr 44px 60px;
+  }
+  #on-air {
+    font-size: 14px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}

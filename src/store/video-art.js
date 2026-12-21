@@ -241,8 +241,8 @@ export function tvProgram(movie) {
       c.drawImage(movie.img, 0, 0, 275, 413)
       c.restore()
       c.fillStyle = '#78ffd9'
-      c.font = 'bold 31px monospace'
-      c.fillText('▶ PLAY', 408, 101)
+      c.font = 'bold 43px monospace'
+      c.fillText('▶ TRAILERS', 406, 102, 310)
       c.fillStyle = '#ffdd5d'
       c.font = 'italic 1000 54px Arial'
       c.fillText('STAFF PICK', 403, 181, 308)
