@@ -1,0 +1,78 @@
+---
+permalink: /videostore/2026/
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#170d2e">
+  <title>Hollywood Video · The Movies of 2026</title>
+  <meta name="description" content="A personal tribute to Hollywood Video. Browse Drew Coffman’s 2026 movie reviews, one rental at a time.">
+  <link rel="canonical" href="{{ site }}{{ page.url }}">
+  <meta property="og:title" content="Hollywood Video · The Movies of 2026">
+  <meta property="og:url" content="{{ site }}{{ page.url }}">
+  <meta property="og:description" content="Drew’s 2026 movie shelf in a tribute to Hollywood Video and Game Crazy.">
+  <meta property="og:image" content="{{ site }}/store/video-preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/images/favicon.ico">
+  <link rel="stylesheet" href="/store/video.css">
+  <script type="importmap">{"imports":{"three":"/store/vendor/build/three.module.min.js","three/addons/":"/store/vendor/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+  <section id="floor" aria-label="Hollywood Video">
+    <img id="game-sign" hidden src="/store/game-crazy.webp" alt="">
+    <canvas id="store" aria-label="Choose a movie case to read the review, or use the directory below."></canvas>
+    <div id="opening" role="status"><img class="logo" src="/store/hollywood-video.jpg" alt="Hollywood Video">Opening the store…</div>
+    <a id="exit" href="/movies/2026/">← Exit</a>
+    <div id="caption" hidden></div>
+  </section>
+  <nav aria-label="Video store">
+    <button id="browse" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Directory</button>
+    <div id="route">
+      <button id="left" aria-label="Previous view">←</button>
+      <button id="place" aria-live="polite" title="Return to the movie wall">Movie wall</button>
+      <button id="right" aria-label="Next view">→</button>
+    </div>
+    <button id="surprise"><svg viewBox="0 0 24 24"><path d="M2 6h3c6 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3.5-1.5 4.5-3M14 9c1-1.5 2.5-3 4-3h4m-4-4 4 4-4 4"/></svg>Surprise me</button>
+    <button id="near" hidden>Step closer</button>
+  </nav>
+</main>
+<dialog id="directory" aria-labelledby="headline">
+  <form method="dialog"><img class="logo" src="/store/hollywood-video.jpg" alt="Hollywood Video"><button aria-label="Close directory">×</button></form>
+  <header>
+    <h1 id="headline">Movie directory</h1>
+    <input type="search" aria-label="Search titles and reviews" placeholder="Search titles and reviews" autofocus>
+    <div id="filters">
+      <button data-rating="" aria-pressed="true">All</button>
+      <button data-rating="★" aria-pressed="false">★ All-timers</button>
+      <button data-rating="❤" aria-pressed="false">♥ Liked</button>
+    </div>
+  </header>
+  <div id="titles">
+    {% for group in library.years %}{% if group.kind == 'movies' and group.year == '2026' %}
+    {% for movie in group.items | reverse %}
+    <a href="{{ movie.path }}" data-rating="{{ movie.badge or '' }}" data-year="{{ movie.year or '' }}">
+      <img width="56" height="84" src="{{ movie.image | asset }}" alt="">
+      <span><b>{{ movie.title | escape }}</b>{% if movie.year %}<small>{{ movie.year }}</small>{% endif %}</span>
+      {% if movie.badge %}<em aria-label="{{ movie.distinction }}">{{ movie.badge }}</em>{% endif %}
+      <template>{{ movie.review | prose | safe }}</template>
+    </a>
+    {% endfor %}
+    {% endif %}{% endfor %}
+    <button id="reset" hidden>No matches. Clear filters</button>
+  </div>
+</dialog>
+<dialog id="review" aria-labelledby="title">
+  <form method="dialog"><img class="logo" src="/store/hollywood-video.jpg" alt="Hollywood Video"><small id="number"></small><button aria-label="Return movie">×</button></form>
+  <article tabindex="0">
+    <div id="jacket"><img alt=""><div class="barcode"></div><small>BE KIND • REWIND</small></div>
+    <div id="sheet"><small id="rating"></small><h1 id="title"></h1><div id="prose"></div></div>
+  </article>
+  <footer><button id="prev">← Previous</button><button id="back">Return</button><button id="next">Next →</button></footer>
+</dialog>
+<noscript><a href="/movies/2026/">Read the 2026 movie reviews</a></noscript>
+<script type="module" src="/store/video.js"></script>
+</body>
+</html>

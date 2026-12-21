@@ -12,6 +12,7 @@ permalink: "{{ group.path }}"
     <a href="/year/{{ group.year }}/">Books &amp; movies →</a></div>
   <h1>{{ group.year }} in {{ group.kind }}</h1>
   {% if group.kind == 'books' and group.year == '2026' %}<p><a href="/bookstore/2026/">Explore the 3D bookstore →</a></p>{% endif %}
+  {% if group.kind == 'movies' and group.year == '2026' %}<p><a href="/videostore/2026/">Explore the 3D video store →</a></p>{% endif %}
   <p class="summary">{{ group.items.length }} {{ group.kind }}　 ★ {{ group.stars.length }} {{ group.top }}　 ❤ {{ group.hearts.length }} Liked</p>
   <div class="mosaic">
   {% for i in group.items %}<a href="#entry-{{ i.kind }}-{{ i.id }}"><img src="{{ i.image | asset }}" alt="{{ i.title | escape }}" width="120" height="180"></a>{% endfor %}
