@@ -1,4 +1,5 @@
 const { archive, prose, site } = require('./scripts/archive.cjs')
+const { prepareBacklist, writeBacklist } = require('./scripts/backlist.cjs')
 module.exports = function (config) {
   // Mirror the kiosk's Netlify headers for local play on localhost.
   config.setServerOptions({
@@ -13,8 +14,9 @@ module.exports = function (config) {
     ],
   })
   let library
-  config.on('eleventy.before', () => {
+  config.on('eleventy.before', async () => {
     library = archive()
+    library.backlist = await prepareBacklist(library.years)
   })
   config.addGlobalData('library', () => library)
   config.addGlobalData('site', site)
@@ -45,6 +47,7 @@ module.exports = function (config) {
       ? require('node:path').dirname(home.outputPath)
       : dir.output
     await require('./scripts/cards.cjs')(library, out)
+    await writeBacklist(library.backlist, out)
     require('./scripts/check.cjs')(out)
   })
   return {

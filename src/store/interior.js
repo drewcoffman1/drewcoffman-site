@@ -149,7 +149,12 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   shingle(5.18, 4.42, 6.51, back, 'Travel', 1.35)
 
   box(0, 5.4, 12.6, 14.4, 0.21, 10.2, dark)
-  box(0, 2.65, 17.25, 14.4, 5.3, 0.25, post)
+  // Repeat the brick arch at the far end of New Arrivals. Leave a clear
+  // walk between the bentwood chairs and on through to the older books.
+  archway(
+    (mesh, x, y, z) => add(mesh, x - .36, y, z + 9.8), brick,
+    (x, y, z, ...rest) => box(x - .36, y, z + 9.8, ...rest), trim, dark,
+  )
   for (let sign of [-1, 1]) {
     box(sign * 7.1, 2.65, 12.5, 0.2, 5.3, 10, wood)
     stacks(sign * 6.68, 12.33, -sign * side, 8, 9.23, 7)
@@ -167,23 +172,20 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   for (let z of [8.74, 11.98, 15.17]) {
     for (let x of [-1.65, 1.65]) pendant(x, z, 3.84)
   }
-  stacks(-4.12, 16.89, back, 4, 4.85, 8)
-  stacks(4.12, 16.89, back, 4, 4.85, 8)
-  stacks(0, 16.89, back, 3, 3.37, 5)
-  print(0, 3.15, 17.097, back, 0, 1.32)
-  add(plant(5), -1.16, 2.33, 16.89).rotation.y = back
+  for (const sign of [-1, 1]) stacks(sign * 4.83, 16.74, back, 3, 3.48, 8)
+  add(plant(5), -3.64, 3.57, 16.74).rotation.y = back
   add(plant(15), 2.91, 2.33, 10.52).rotation.y = -side
   add(plant(22), -2.91, 2.33, 11.21).rotation.y = side
   const seat = readingChair()
   for (const sign of [-1, 1]) {
-    const chair = add(seat.clone(), sign * 0.93, 0, 15.6)
+    const chair = add(seat.clone(), sign * 2.12, 0, 15.6)
     chair.rotation.y = back + sign * 0.5
     chair.scale.setScalar(1.35)
     pool(chair.position.x, chair.position.z, 2.32, 2.2)
   }
-  add(teaTable(T), 0, 0, 15.31).scale.setScalar(1.35)
-  pool(0, 15.31, 1.8, 1.78)
-  shingle(0.24, 3.73, 12.15, back, 'Fiction', 1.42)
+  add(teaTable(T), 2.53, 0, 14.62).scale.setScalar(1.15)
+  pool(2.53, 14.62, 1.8, 1.78)
+  shingle(0, 3.36, 15.5, back, 'The Stacks', 2.14)
   shingle(-4.83, 3.92, 8.83, back, 'Essays', 1.45)
   shingle(4.53, 3.92, 8.83, back, 'Biography', 1.8)
   const table = add(displayTable(), 0.96, 0, 10.7)
@@ -196,6 +198,24 @@ export function interior({ add, box, plane, pool, halo, light, stacks, wood, tri
   light(0, 3.6, 5.69, 3.9, 4.8, '#ffcf89')
   light(-2.02, 3.18, 9.53, 4.8, 4.9, '#ffd394')
   pool(0, 16.36, 14, 2.33)
+
+  // Three walls around an open reading floor. The cases themselves share
+  // jacket art, so a pick here and its copy on the long wall stay identical.
+  box(0, 5.4, 23.5, 14.4, 0.21, 12.6, dark)
+  box(0, 2.65, 29.54, 14.4, 5.3, 0.25, post)
+  for (let z = 17.95; z < 29.6; z += 1.42) box(0, 5.15, z, 14.2, 0.28, 0.22, wood)
+  for (const x of [-6.9, -3.25, 0, 3.25, 6.9]) box(x, 5, 23.55, 0.22, 0.29, 12.5, wood)
+  for (const s of [-1, 1]) {
+    box(s * 7.1, 2.65, 23.5, 0.2, 5.3, 12.6, wood)
+    for (const z of [18.36, 28.89]) column(s * 6.8, z)
+    for (const z of [19.2, 24.8, 27.7]) pendant(s * 3.26, z, 4.39)
+    stacks(s * 5.99, 29.12, back, 1, 1.32, 8)
+    stacks(6.72, 23.7 + s * 4.55, -side, 1, 1.45, 7)
+    stacks(-6.72, 23.7 + s * 3.89, side, 3, 2.91, 8)
+    print(-6.956, 3.99, 23.7 + s * 3.09, side, s < 0 ? 0 : 6, 0.78)
+    add(plant(s < 0 ? 8 : 32), s * 6.01, 3.57, 29.04).rotation.y = back
+    add(plant(s < 0 ? 23 : 31), 6.69, 3.16, 23.7 + s * 4.59).rotation.y = -side
+  }
 
   // A mezzanine connects the stairs to a timber-framed wing on the right.
   box(10.8, 5.4, 3.6, 7.2, 0.22, 7.8, dark)

@@ -35,6 +35,7 @@ permalink: /bookstore/2026/
     </div>
     <nav class="corners">
       <a href="/books/2026/"><svg width="19" height="16" viewBox="0 0 24 16" aria-hidden="true"><path d="M22 8H2m7-6L2 8l7 6"/></svg>Exit</a>
+      <button id="leave-stacks" hidden>← Back Room</button>
     </nav>
     <div id="hint" hidden></div>
     <button id="stand" hidden>↑ Stand up</button>
@@ -43,6 +44,10 @@ permalink: /bookstore/2026/
       <button id="magazines" hidden>See magazines</button>
       <button id="aisle" hidden>Through the arch →</button>
       <button id="newsstand" hidden>← Back to newsstand</button>
+      <button id="stacks" hidden>The Stacks →</button>
+      <button id="staff" hidden>♥ Staff Picks</button>
+      <button id="closer" hidden>Step closer</button>
+      <button id="stars" hidden>★ Life-Changing</button>
       <button id="sit" hidden>Sit by the window</button>
       <button id="computer" hidden>Computer</button>
     </div>
@@ -68,7 +73,10 @@ permalink: /bookstore/2026/
 <dialog id="drawer" aria-label="Card catalog">
   <form method="dialog"><button aria-label="Close catalog" class="close">×</button></form>
   <header class="catalog-heading">
-    <small>The Books of 2026</small>
+    <div id="collections" role="group" aria-label="Collection">
+      <button aria-pressed="true">The Books of 2026</button>
+      <button aria-pressed="false">The Stacks</button>
+    </div>
     <h1>Card catalog</h1>
   </header>
   <div id="filters">
@@ -77,16 +85,18 @@ permalink: /bookstore/2026/
     <button data-filter="❤" aria-pressed="false">♥ Loved it</button>
   </div>
   <div id="titles">
-  {% for g in library.years %}{% if g.kind == 'books' and g.year == '2026' %}
-    {% for i in g.items | reverse %}
-    <a href="{{ i.path }}" data-badge="{{ i.badge or '' }}">
-      <img width="44" height="66" src="{{ i.image | asset }}" alt="">
+  {% macro entry(i) %}
+    <a href="{{ i.path }}" data-badge="{{ i.badge or '' }}" data-year="{{ i.season }}"{% if i.coverAspect %} data-aspect="{{ i.coverAspect }}"{% endif %}>
+      <img width="44" height="66" src="{{ i.image | asset }}" alt=""{% if i.coverAspect %} loading="lazy"{% endif %}>
       <span><b>{{ i.title | escape }}</b><i>{{ i.author | escape }}</i></span>
       {% if i.badge %}<strong role="img" aria-label="{% if i.badge == '★' %}Life-Changing{% else %}Loved it{% endif %}">{{ i.badge }}</strong>{% endif %}
       <template>{% if i.narration %}<review-audio class="bookstore" src="{{ i.narration }}" title="{{ i.title | escape }}"></review-audio>{% endif %}{{ i.review | prose | safe }}</template>
     </a>
-    {% endfor %}
+  {% endmacro %}
+  {% for g in library.years %}{% if g.kind == 'books' and g.year == '2026' %}
+    {% for i in g.items | reverse %}{{ entry(i) }}{% endfor %}
   {% endif %}{% endfor %}
+  {% for i in library.backlist %}{{ entry(i) }}{% endfor %}
   </div>
 </dialog>
 <dialog id="review" aria-labelledby="title">

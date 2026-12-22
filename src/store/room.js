@@ -5,6 +5,7 @@ import { plant } from './greenery.js'
 import { carpet } from './carpet.js'
 import { loft } from './loft.js'
 import { stair } from './stair.js'
+import { backRoom } from './stacks.js'
 import { winterWindow } from './window.js'
 import * as props from './props.js'
 import {
@@ -414,8 +415,14 @@ export function furnish(scene, books) {
     }
   }
   const rack = interior({ add, box, plane, pool, halo, light, stacks, wood, trim, dark, post, gold, brick })
+  function openStacks(sections, invalidate) {
+    return backRoom(scene, sections, invalidate, {
+      jacket, edge, woodwork, boxGeo, wood, trim, dark, post, casewood, stile, gold, glowMap,
+    })
+  }
   carpet(scene, fixtures)
   finish()
   finishBoxes()
-  return { arrange, shelfHeight, rack, eyes, forward, targets, volumes, windowPane: win.pane, update: win.update, toggleLamp, chain, bell, returns }
+  return { arrange, shelfHeight, rack, eyes, forward, targets, volumes, openStacks,
+    windowPane: win.pane, update: win.update, toggleLamp, chain, bell, returns }
 }

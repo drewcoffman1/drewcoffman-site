@@ -1,14 +1,24 @@
 import { clickSwitch, ring, turnPage, walk } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
-const books = Array.from(document.querySelectorAll('#titles a'), (a) => ({
+const allBooks = Array.from(document.querySelectorAll('#titles a'), (a) => ({
   a,
   img: a.querySelector('img'),
   title: a.querySelector('b').textContent,
   author: a.querySelector('i').textContent,
   badge: a.dataset.badge,
+  year: a.dataset.year,
+  aspect: Number(a.dataset.aspect),
   review: a.querySelector('template').content,
 }))
+const books = allBooks.filter(b => b.year === '2026')
+const backlist = allBooks.slice(books.length)
+const sections = {
+  stacks: backlist,
+  staff: backlist.filter(b => b.badge === '❤'),
+  stars: backlist.filter(b => b.badge === '★'),
+}
+let shelf = books, sequence = books
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const review = $('review'),
   drawer = $('drawer'),
@@ -16,16 +26,18 @@ const review = $('review'),
   terminal = $('terminal')
 let active = -1,
   shop = null
-function show(i, animate = false) {
+function show(i, animate = false, list = sequence) {
   const direction = review.open ? Math.sign(i - active) : 0
   if (drawer.open) drawer.close()
   if (terminal.open) terminal.close()
-  active = (i + books.length) % books.length
-  const b = books[active]
+  sequence = list
+  active = (i + list.length) % list.length
+  const b = list[active]
   turnPage()
   $('title').textContent = b.title
   $('author').textContent = b.author
-  $('number').textContent = 'Book ' + (active + 1) + ' of ' + books.length
+  $('number').textContent = 'Book ' + (active + 1) + ' of ' + list.length +
+    (b.year === '2026' ? '' : '  ·  Read in ' + b.year)
   $('jacket').firstElementChild.src = b.img.src
   const rating = b.badge === '★' ? '★ Life-Changing' : b.badge ? '♥ Loved it' : ''
   $('jacket').lastElementChild.textContent = rating
@@ -50,13 +62,15 @@ function show(i, animate = false) {
   else reveal()
 }
 function pick() {
-  const options = books
+  const options = shelf
     .map((b, i) => i)
-    .filter((i) => i !== active)
-  show(options[Math.floor(Math.random() * options.length)])
+    .filter(i => shelf[i] !== sequence[active])
+  show(options[Math.floor(Math.random() * options.length)], false, shelf)
 }
 $('catalog').onclick = () => {
   turnPage()
+  filterCatalog(shelf === books ? books : backlist,
+    shelf === sections.staff ? '❤' : shelf === sections.stars ? '★' : '')
   drawer.showModal()
 }
 $('pick').onclick = () => pick()
@@ -85,30 +99,39 @@ for (const dialog of [review, drawer, terminal, reader])
     )
       dialog.close()
   }
-for (const button of document.querySelectorAll('[data-filter]'))
-  button.onclick = () => {
-    for (const other of document.querySelectorAll('[data-filter]'))
-      other.setAttribute('aria-pressed', other === button)
-    for (const b of books)
-      b.a.hidden = !!button.dataset.filter && button.dataset.filter !== b.badge
-    $('titles').scrollTop = 0
+let collection, catalog
+const collections = [...$('collections').children]
+function filterCatalog(list, badge = '') {
+  collection = list
+  catalog = list.filter(b => !badge || b.badge === badge)
+  const included = new Set(catalog)
+  for (const b of allBooks) b.a.hidden = !included.has(b)
+  for (const button of $('filters').children)
+    button.setAttribute('aria-pressed', button.dataset.filter === badge)
+  collections[0].setAttribute('aria-pressed', list === books)
+  collections[1].setAttribute('aria-pressed', list === backlist)
+  $('titles').scrollTop = 0
+}
+collections[0].onclick = () => filterCatalog(books)
+collections[1].onclick = () => filterCatalog(backlist)
+for (const button of $('filters').children)
+  button.onclick = () => filterCatalog(collection, button.dataset.filter)
+filterCatalog(books)
+for (const b of allBooks) {
+  b.a.onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    show(catalog.indexOf(b), false, catalog)
   }
-books.forEach(
-  (b, i) =>
-    (b.a.onclick = (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return
-      e.preventDefault()
-      show(i)
-    }),
-)
+}
 // The reference computer searches the full text of the same archive as the shelves.
 const query = $('query')
-const records = books.map((book, index) => {
+const records = allBooks.map((book, index) => {
   const row = document.createElement('button')
-  row.textContent = [String(index + 1).padStart(2, '0'), book.title, book.author].join('  ')
-  row.onclick = () => show(index)
+  row.textContent = [book.year, book.title, book.author].join('  ')
+  row.onclick = () => show(index, false, allBooks)
   $('results').append(row)
-  return { row, text: [book.title, book.author, book.review.textContent].join(' ').toLowerCase() }
+  return { row, text: [book.year, book.title, book.author, book.review.textContent].join(' ').toLowerCase() }
 })
 function search() {
   const terms = query.value.toLowerCase().trim().split(/\s+/)
@@ -125,10 +148,10 @@ query.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.isComposing) $('results').querySelector('button:not([hidden])')?.click()
 }
 $('computer').onclick = () => {
-  const authors = new Set(books.map((b) => b.author))
-  const count = (mark) => books.filter((b) => b.badge === mark).length
+  const authors = new Set(allBooks.map((b) => b.author))
+  const count = (mark) => allBooks.filter((b) => b.badge === mark).length
   $('totals').textContent = [
-    '2026', books.length + ' books', authors.size + ' authors',
+    allBooks.length + ' books', authors.size + ' authors',
     count('❤') + ' loved', count('★') + ' life-changing',
   ].join(' · ')
   search()
@@ -146,6 +169,10 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape' && !review.open && $('approach').getAttribute('aria-pressed') === 'true') {
     $('approach').click()
+    return
+  }
+  if (e.key === 'Escape' && !review.open && !$('leave-stacks').hidden) {
+    $($('closer').getAttribute('aria-pressed') === 'true' ? 'closer' : 'leave-stacks').click()
     return
   }
   if (e.key === 'Escape' && !review.open && !$('newsstand').hidden) {
@@ -167,15 +194,17 @@ function fallback() {
   $('route').hidden = true
   $('hint').hidden = true
   $('loading').hidden = false
-  $('loading').textContent = 'Browse the 2026 card catalog'
+  $('loading').textContent = 'Browse the card catalog'
+  if (location.hash === '#stacks' || shelf !== books) filterCatalog(backlist)
   if (!review.open && !drawer.open && !terminal.open) drawer.showModal()
 }
 async function init() {
   // Decode the existing catalog jackets while the room is downloaded. The
   // first displayed frame should already have every cover in its place.
-  const [T, { furnish }] = await Promise.all([
+  const [T, { furnish }, { stacksView }] = await Promise.all([
     import('three'),
     import('./room.js'),
+    import('./stacks.js'),
     import('./textures.js').then(({ loadMaterials }) => loadMaterials()),
     Promise.allSettled(books.map(({ img }) => img.decode())),
   ])
@@ -201,6 +230,16 @@ async function init() {
     selected = null
   const views = ['Window Seat', 'Bookshelf', 'Reference Desk', 'Newsstand']
   let detail = null, needsRender = true
+  let stacks, display, bay = null
+  const departments = ['staff', 'stacks', 'stars']
+  const names = { stacks: 'The Stacks', staff: 'Staff Picks', stars: 'Life-Changing' }
+  const visibleVolumes = () => display ? display.volumes : room.volumes
+  const stride = () => cam.aspect < 1 ? 1 : 2
+  function labelBay() {
+    const n = stride()
+    const first = Math.floor(bay / n) * n + 1
+    $('place').textContent = n === 1 ? 'Bay ' + first + ' of ' + display.bays : 'Bays ' + first + '–' + (first + 1)
+  }
   const center = new T.Vector3(),
     target = new T.Vector3()
   // Angles are relative to the physical chair. Keep the view inside the furnished room.
@@ -220,6 +259,10 @@ async function init() {
   function layout() {
     const ratio = cam.aspect
     const portrait = ratio < 1
+    if (display) {
+      if (bay != null) labelBay()
+      return stacksView(display, bay, ratio, canvas)
+    }
     // Each pose gives the eye position, point of interest and vertical field of view.
     const locations = [
       [-0.94, 1.87, portrait ? 6.75 : 6.05, -4.46, 1.46, 2.45, portrait ? 65 : 54],
@@ -311,17 +354,32 @@ async function init() {
   // A quick second tap should work even while the last book is sliding back.
   function finishReturn() {
     if (!selected?.returning) return
-    const vol = room.volumes[selected.index]
+    const vol = selected.vol
     vol.position.copy(vol.userData.home)
     vol.rotation.set(-0.08, 0, 0)
     vol.updateMatrixWorld()
     selected = null
     needsRender = true
   }
-  function move(delta, sit = false, destination = null) {
+  function move(delta, sit = false, destination = null, instant = false) {
     finishReturn()
     if (selected) return
     const wasClose = shelfSide !== 0
+    const previousDisplay = display
+    if (display) {
+      if (destination === 'closer') {
+        bay = bay == null ? 0 : null
+        destination = detail
+      } else if (delta && bay != null) {
+        bay = (bay + stride() * delta + display.bays) % display.bays
+        destination = detail
+      } else {
+        bay = null
+        if (delta) destination = departments[(departments.indexOf(detail) + delta + 3) % 3]
+        else if (!destination) destination = 'aisle'
+        else if (destination === detail) destination = 'stacks'
+      }
+    }
     if (!delta && !destination && !sit && view === 1 && !wasClose) return
     if (destination === 'approach') {
       shelfSide = -1
@@ -341,6 +399,16 @@ async function init() {
     else if (destination) view = 3
     else if (changingSeat) view = 0
     else view = wasClose || delta === 0 ? 1 : (view + delta + views.length) % views.length
+    if (view === 3 && !stacks) {
+      stacks = room.openStacks(sections, () => { needsRender = true })
+    }
+    display = stacks?.views[detail]
+    shelf = sections[detail] || books
+    if (previousDisplay && previousDisplay !== display) {
+      for (const vol of previousDisplay.volumes) vol.position.copy(vol.userData.home)
+      if (!display && location.hash === '#stacks')
+        history.replaceState(history.state, '', location.pathname + location.search)
+    }
     $('shop').classList.toggle('seated', seated)
     $('stand').hidden = !seated
     $('stand').classList.toggle('guide', seated)
@@ -354,15 +422,40 @@ async function init() {
     $('right').setAttribute('aria-label', shelfSide ? rightLabel : 'Next view')
     $('place').textContent = shelfSide ? sideLabel : detail === 'aisle' ? 'Back Room' : detail === 'magazines' ? 'Magazines' : views[view]
     $('aisle').hidden = $('magazines').hidden = view !== 3 || !!detail
-    $('newsstand').hidden = !detail
+    $('newsstand').hidden = !detail || !!display
+    $('newsstand').textContent = detail === 'aisle' ? '← Newsstand' : '← Back to newsstand'
+    $('stacks').hidden = detail !== 'aisle'
+    $('leave-stacks').hidden = !display
+    document.querySelector('.corners a').hidden = !!display
+    $('closer').hidden = !display || detail === 'stars'
+    $('closer').textContent = bay == null ? 'Step closer' : 'Step back'
+    $('closer').setAttribute('aria-pressed', bay != null)
+    $('staff').hidden = $('stars').hidden = !display || bay != null
+    $('staff').textContent = detail === 'staff' ? 'All books' : '♥ Staff Picks'
+    $('stars').textContent = detail === 'stars' ? 'All books' : '★ Life-Changing'
+    $('place').title = display ? 'Return to the back room' : 'Return to the bookshelf'
+    if (display) {
+      $('place').textContent = names[detail]
+      const i = departments.indexOf(detail)
+      $('left').setAttribute('aria-label', bay != null ? 'Previous bay' : names[departments[(i + 2) % 3]])
+      $('right').setAttribute('aria-label', bay != null ? 'Next bay' : names[departments[(i + 1) % 3]])
+    }
     $('actions').hidden = seated
     $('sit').hidden = view !== 0
     $('computer').hidden = view !== 2
-    if (destination) $(detail ? 'newsstand' : 'magazines').focus({ preventScroll: true })
+    if (instant) {
+      resize()
+      return
+    }
+    if (destination && !delta) {
+      const focus = display ? (bay != null ? 'closer' : 'place') :
+        detail === 'aisle' ? 'stacks' : detail ? 'newsstand' : 'magazines'
+      $(focus).focus({ preventScroll: true })
+    }
     if (changingSeat) $(seated ? 'stand' : 'sit').focus({ preventScroll: true })
     walk()
     hint(null)
-    const turningAround = (previousView === 3) !== (view === 3)
+    const turningAround = (previousView === 3) !== (view === 3) || previousDisplay !== display
     transition = {
       from: cam.position.clone(),
       look: center.clone(),
@@ -370,13 +463,15 @@ async function init() {
       start: performance.now(),
       changingSeat,
       turningAround,
+      passage: wasInAisle && display ? 1 : previousDisplay && detail === 'aisle' ? -1 : 0,
       duration: wasInAisle || detail === 'aisle' ? 1650 : changingSeat || turningAround ? 1350 : 890,
       end: layout(),
     }
   }
-  for (const id of ['magazines', 'aisle', 'newsstand']) {
+  for (const id of ['magazines', 'aisle', 'newsstand', 'stacks', 'closer', 'staff', 'stars']) {
     $(id).onclick = () => move(0, false, id)
   }
+  $('leave-stacks').onclick = () => move(0, false, 'aisle')
   $('actions').hidden = false
   $('approach').onclick = () => move(0, false, shelfSide ? null : 'approach')
   $('left').onclick = () => move(-1)
@@ -396,16 +491,40 @@ async function init() {
   const ray = new T.Raycaster()
   const shelfFace = new T.Plane(new T.Vector3(0, 0, 1), -1.39)
   const passage = new T.Plane(new T.Vector3(0, 0, 1), -7.25)
+  const arch = new T.Plane(new T.Vector3(0, 0, 1), -17.05)
   // The stack in front of the lamp blocks clicks. Transparent shadows don't.
   const objects = [room.returns, room.rack, ...room.targets.map((item) => item.object)]
   function hit(e) {
-    if (seated || detail === 'aisle') return null
+    if (seated) return null
     const rect = canvas.getBoundingClientRect()
     const point = new T.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       1 - ((e.clientY - rect.top) / rect.height) * 2,
     )
     ray.setFromCamera(point, cam)
+    if (display) {
+      const [hit] = ray.intersectObjects(display.volumes, false)
+      let index = hit?.object.userData.index
+      if (index == null) {
+        const local = ray.ray.clone().applyMatrix4(display.group.matrixWorld.clone().invert())
+        const pos = local.at((.21 - local.origin.z) / local.direction.z, target)
+        index = display.volumes.findIndex((vol, i) => {
+          const dx = Math.abs(vol.userData.home.x - pos.x)
+          const y = pos.y - vol.position.y + vol.scale.y / 2
+          if (e.pointerType !== 'mouse' && dx < display.pitch / 2 &&
+              y >= -.045 && y < display.interval - .045) return true
+          if (!shelf[i].badge || detail === 'staff') return false
+          return dx < .08 && y < 0 && y > (detail === 'stars' ? -.18 : -.078)
+        })
+      }
+      return shelf[index] ? { index, label: shelf[index].title } : null
+    }
+    if (detail === 'aisle') {
+      const entry = ray.ray.intersectPlane(arch, target)
+      if (entry && Math.abs(entry.x) < 2.64 && entry.y > 0 && entry.y < 3.9)
+        return { action: 'stacks' }
+      return null
+    }
     if (view === 3) {
       const [cover] = ray.intersectObject(room.rack)
       if (detail === 'magazines') {
@@ -453,11 +572,27 @@ async function init() {
     } else return false
     return true
   }
+  let swipe = null, swiped = false
   canvas.onpointerdown = (e) => {
+    swiped = false
+    swipe = display && e.isPrimary && e.pointerType === 'touch' ? [e.clientX, e.clientY] : null
     if (!seated || !e.isPrimary || e.pointerType === 'mouse') return
     canvas.setPointerCapture(e.pointerId)
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: goal.clone() }
   }
+  canvas.onpointerup = (e) => {
+    if (!swipe || !e.isPrimary) return
+    const dx = e.clientX - swipe[0], dy = e.clientY - swipe[1]
+    swipe = null
+    if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.4) return
+    swiped = true
+    const step = dx < 0 ? 1 : -1
+    if (bay == null && display.bays > 1 && cam.aspect < 1) {
+      bay = Math.floor((display.bays - 1) / 2)
+    }
+    move(step)
+  }
+  canvas.onpointercancel = () => { swipe = null }
   canvas.onlostpointercapture = () => { drag = null }
   canvas.onpointermove = (e) => {
     if (seated) {
@@ -480,7 +615,7 @@ async function init() {
   canvas.onpointerleave = () => hint(null)
   canvas.onclick = (e) => {
     finishReturn()
-    if (selected || transition) return
+    if (selected || transition || swiped) return
     const item = hit(e)
     if (!item) return
     if (item.embed) {
@@ -511,11 +646,12 @@ async function init() {
       ring()
       bellStart = performance.now()
     } else if (item.action) $(item.action).click()
-    else show(item.index, true)
+    else show(item.index, true, shelf)
   }
   canvas.addEventListener('webglcontextlost', fallback)
   function take(index, cb) {
-    selected = { index, origin: room.volumes[index].position.clone(), start: performance.now(), cb }
+    const vol = visibleVolumes()[index]
+    selected = { vol, origin: vol.position.clone(), start: performance.now(), cb }
     hint(null)
     $('console').inert = true
   }
@@ -545,6 +681,14 @@ async function init() {
         : ease(Math.min(1, Math.max(0, (now - transition.start) / transition.duration)))
       const { from, look, fov, end } = transition
       cam.position.lerpVectors(from, end.pos, t)
+      if (transition.passage) {
+        // Follow the open aisle to the right of the New Arrivals table.
+        const u = transition.passage > 0 ? t : 1 - t
+        const x = transition.passage > 0 ? end.pos.x : from.x
+        const entry = transition.passage > 0 ? from.x : end.pos.x
+        cam.position.x = T.MathUtils.lerp(entry, -.74, T.MathUtils.smoothstep(u, 0, .18)) +
+          (x + .74) * T.MathUtils.smoothstep(u, .6, 1)
+      }
       if (transition.changingSeat) cam.position.y += 0.32 * Math.sin(t * Math.PI)
       if (transition.turningAround) {
         // Turn at eye level. Blending opposite look targets can pitch the
@@ -587,13 +731,14 @@ async function init() {
       if (press === 1) bellStart = -Infinity
     }
     sliding = false
-    room.volumes.forEach((vol, i) => {
+    visibleVolumes().forEach((vol, i) => {
       const home = vol.userData.home
-      if (i === selected?.index) {
+      if (vol === selected?.vol) {
         const duration = selected.returning ? 320 : 440
         const part = Math.max(0, Math.min(1, (now - selected.start) / duration))
         const t = ease(selected.returning ? 1 - part : part)
         target.set(0, 0, -1.7).applyQuaternion(cam.quaternion).add(cam.position)
+        if (display) display.group.worldToLocal(target)
         vol.position.lerpVectors(selected.returning ? home : selected.origin, target, t)
         vol.position.y += Math.sin(t * Math.PI) * 0.19
         vol.rotation.y = Math.sin(t * Math.PI) * 0.55
@@ -617,6 +762,10 @@ async function init() {
     })
     renderer.render(scene, cam)
     needsRender = false
+  }
+  if (location.hash === '#stacks') {
+    move(0, false, 'stacks', true)
+    await stacks.ready
   }
   frame(performance.now())
   canvas.classList.add('ready')

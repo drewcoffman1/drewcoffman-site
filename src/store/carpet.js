@@ -4,7 +4,7 @@ import { painted, rand } from './textures.js'
 // A single floor lightmap for the static fixtures and shelving. The ceiling
 // light pools and the carpet pile share the same coordinates across both rooms.
 export function carpet(scene, fixtures) {
-  const map = painted(1728, 2016, (c, w, h) => {
+  const map = painted(1728, 2916, (c, w, h) => {
     c.fillStyle = '#1a2a20'
     c.fillRect(0, 0, w, h)
     c.scale(72, 72)
@@ -21,11 +21,15 @@ export function carpet(scene, fixtures) {
       [-1.8,2.6],[2.5,3.6],[-2.2,5.4],[-4.6,3.3],[5.9,5.2],
       [8.9,3.7],[0.3,8.4],[-1.1,10.6],[1.8,12.7],[0,15.5],
       [0,-1.5],[-1.6,-4.2],[1.5,-6],[0,-8.2],
+      [0,18.1],[-3.26,19.2],[3.26,19.2],[-3.26,24.8],[3.26,24.8],
+      [-3.26,27.7],[3.26,27.7],[0,27.1],
     ]) glow(x, z, 3.5, '#566341a6')
     glow(-5.6, 1.06, 2.25, '#d6a85f70')
     glow(-4, 0.36, 2.85, '#78a3bc56')
     glow(1, 10.7, 2.15, '#f2c87553')
     glow(1.45, -3.5, 2.84, '#efb46a72')
+    glow(-5.86, 23.7, 3.4, '#f9bb5677')
+    glow(5.86, 23.7, 3.4, '#f9bb5655')
     c.globalCompositeOperation = 'source-over'
     function shadow(x, z, a, b, angle = 0) {
       c.save()
@@ -53,17 +57,20 @@ export function carpet(scene, fixtures) {
     shadow(1.61, 4.59, 1.8, 0.8, -2.41)
     shadow(-4.22, 3.58, 1.17, 1.11, 2.12)
     shadow(5.19, 0.49, 3.53, 1.01)
+    shadow(0, 29, 10.6, 0.64)
+    shadow(6.59, 23.7, 0.64, 7.2)
+    shadow(-6.38, 23.7, 0.91, 4.3)
     for (const [x, z, r] of [[0.96,10.7,1.12],[-3.94,2.31,0.66],[-5.62,0.85,0.7]]) {
       glow(x, z, r, '#050504ed')
       glow(x, z, r * 0.75, '#050504f2')
     }
-    for (let i = 0; i < 97000; i++) {
+    for (let i = 0; i < 140300; i++) {
       c.fillStyle = i % 2 ? '#09100632' : '#f6e89618'
-      c.fillRect(rand() * 24 - 8.5, rand() * 28 - 10.5, 0.015, 0.018)
+      c.fillRect(rand() * 24 - 8.5, rand() * 40.5 - 10.5, 0.015, 0.018)
     }
   }, 26)
-  const floor = new T.Mesh(new T.PlaneGeometry(24, 28), new T.MeshBasicMaterial({map}))
+  const floor = new T.Mesh(new T.PlaneGeometry(24, 40.5), new T.MeshBasicMaterial({map}))
   floor.rotation.x = -Math.PI / 2
-  floor.position.set(3.5, 0, 3.5)
+  floor.position.set(3.5, 0, 9.75)
   scene.add(floor)
 }

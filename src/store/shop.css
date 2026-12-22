@@ -111,7 +111,7 @@ button {
   top: max(16px, env(safe-area-inset-top));
   left: max(18px, env(safe-area-inset-left));
 }
-.corners a, #actions button, #stand {
+.corners a, .corners button, #actions button, #stand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +249,20 @@ h1 {
   background: var(--endpaper);
   border-bottom: 2px solid #bca475;
 }
-.catalog-heading small { color: #e9d5ac; letter-spacing: .14em; font-size: 10px; }
+#collections { display: flex; gap: 18px; margin-block: -11px -2px; }
+#collections button {
+  padding: 0;
+  font: 11px Plex, monospace;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #decdaa;
+}
+#collections button[aria-pressed=true] {
+  color: #fff9e4;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--gilt);
+}
 .catalog-heading h1 { margin: 4px 0 0; color: #fff7e5; }
 #drawer .close { color: #f8edda; }
 #filters {
@@ -657,6 +670,20 @@ h1 {
   display: flex;
   gap: 6px;
   max-width: 98%;
+}
+#room:has(#leave-stacks:not([hidden])) #hint {
+  top: max(13px, env(safe-area-inset-top));
+  bottom: auto;
+  left: auto;
+  right: 12px;
+  transform: none;
+  max-width: calc(100% - 160px);
+  background: #1d160dd9;
+}
+@media (max-width: 460px) {
+  #actions :is(#staff,#stars,#closer) { font-size: clamp(12px,3.7vw,15px); padding: 0 8px; }
+  #collections { gap: 11px; }
+  #collections button { font-size: 10px; }
 }
 #stand {
   opacity: .9;
