@@ -342,6 +342,7 @@ async function init() {
     center.copy(end.look)
     cam.lookAt(center)
     cam.updateProjectionMatrix()
+    if (selected && display) planPickup()
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
@@ -652,14 +653,30 @@ async function init() {
     else show(item.index, true, shelf)
   }
   canvas.addEventListener('webglcontextlost', fallback)
+  function planPickup() {
+    const { vol, origin } = selected
+    const clear = vol.userData.home.clone()
+    clear.z = detail === 'stars' ? origin.z + .22 : .45
+    const facing = vol.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(cam.quaternion)
+
+    // A straight pull can send the end books past the edge of a narrow
+    // screen. Fit the whole binding at its nearest depth before it turns.
+    const atRest = facing.clone().invert().multiply(vol.userData.rest)
+    const rotation = new T.Matrix4().makeRotationFromQuaternion(atRest)
+    const half = new T.Box3().setFromCenterAndSize(new T.Vector3(), vol.scale).applyMatrix4(rotation).max
+    cam.worldToLocal(vol.parent.localToWorld(clear))
+    const frame = cam.getViewSize(-clear.z - half.z, new T.Vector2()).multiplyScalar(.5)
+    const x = Math.max(0, frame.x - half.x - .04)
+    const y = Math.max(0, frame.y - half.y - .04)
+    clear.x = T.MathUtils.clamp(clear.x, -x, x)
+    clear.y = T.MathUtils.clamp(clear.y, -y, y)
+    selected.clear = vol.parent.worldToLocal(cam.localToWorld(clear))
+    selected.facing = facing
+  }
   function take(index, cb) {
     const vol = visibleVolumes()[index]
     selected = { vol, origin: vol.position.clone(), start: performance.now(), cb }
-    if (display) {
-      selected.facing = vol.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(cam.quaternion)
-      selected.clear = vol.userData.home.clone()
-      selected.clear.z = detail === 'stars' ? selected.origin.z + .22 : .45
-    }
+    if (display) planPickup()
     hint(null)
     $('console').inert = true
   }
