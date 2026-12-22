@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>The Books of 2026 · Bookstore Tour</title>
+<style>
+  :root {background:#122d26;color:#fff6df;font:18px/1.5 Georgia,serif}
+  body {margin:8vh auto;padding:0 5vw;max-width:800px}
+  h1 {font-size:clamp(30px,6vw,48px);font-weight:400;margin:0}
+  p {margin:.5em 0 1.4em;color:#e8d6b5}
+  video {display:block;width:100%;aspect-ratio:16/9;background:#071811;margin-bottom:24px}
+  button,a {display:block;font:inherit;padding:13px 0;text-align:center;width:100%;color:inherit}
+  button {background:#fff6df;color:#123229;border:0;border-radius:6px;cursor:pointer}
+  [hidden] {display:none}
+</style>
+<h1>The Books of 2026</h1>
+<p>33 seconds · 1080p · MP4 · 26.6 MB</p>
+<video playsinline controls preload="metadata" src="Books-2026-Cozy.mp4"></video>
+<button hidden>Share or save video</button>
+<a href="Books-2026-Cozy.mp4" download>Download MP4</a>
+<p role="status"></p>
+<script>
+  const button = document.querySelector('button')
+  const statusLine = document.querySelector('[role=status]')
+  const name = 'Books-2026-Cozy.mp4'
+  let file
+  if (navigator.canShare?.({files:[new File(['test'], name, {type:'video/mp4'})]})) {
+    button.hidden = false
+    button.textContent = 'Prepare video for sharing'
+    button.onclick = async () => {
+      if (file) {
+        try { await navigator.share({files:[file]}) }
+        catch (error) {
+          if (error.name !== 'AbortError') statusLine.textContent = 'Open in Safari or use Download MP4.'
+        }
+        return
+      }
+      button.disabled = true
+      button.textContent = 'Preparing…'
+      try {
+        const response = await fetch(name)
+        if (!response.ok) throw Error()
+        const data = await response.blob()
+        if (data.size !== 26587533) throw Error()
+        file = new File([data], name, {type:'video/mp4'})
+        button.textContent = 'Share or save video'
+        statusLine.textContent = 'On iPhone, tap the button above and choose Save Video to add it to Photos.'
+      } catch {
+        button.textContent = 'Try again'
+        statusLine.textContent = 'Couldn’t prepare the video. Try Download MP4 instead.'
+      } finally { button.disabled = false }
+    }
+  }
+</script>
+</html>
