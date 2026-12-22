@@ -234,12 +234,6 @@ async function init() {
   const departments = ['staff', 'stacks', 'stars']
   const names = { stacks: 'The Stacks', staff: 'Staff Picks', stars: 'Life-Changing' }
   const visibleVolumes = () => display ? display.volumes : room.volumes
-  const stride = () => cam.aspect < 1 ? 1 : 2
-  function labelBay() {
-    const n = stride()
-    const first = Math.floor(bay / n) * n + 1
-    $('place').textContent = n === 1 ? 'Bay ' + first + ' of ' + display.bays : 'Bays ' + first + '–' + (first + 1)
-  }
   const center = new T.Vector3(),
     target = new T.Vector3()
   // Angles are relative to the physical chair. Keep the view inside the furnished room.
@@ -260,7 +254,7 @@ async function init() {
     const ratio = cam.aspect
     const portrait = ratio < 1
     if (display) {
-      if (bay != null) labelBay()
+      if (bay != null) $('place').textContent = 'Bay ' + (bay + 1) + ' of ' + display.bays
       return stacksView(display, bay, ratio, canvas)
     }
     // Each pose gives the eye position, point of interest and vertical field of view.
@@ -351,12 +345,22 @@ async function init() {
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
+  function settlePile(vol, amount) {
+    const { index, above } = vol.userData
+    for (let i = 1; i <= above; i++) {
+      const book = display.volumes[index + i]
+      book.position.y = book.userData.home.y - vol.scale.z * amount
+      book.updateMatrixWorld()
+    }
+  }
   // A quick second tap should work even while the last book is sliding back.
   function finishReturn() {
     if (!selected?.returning) return
     const vol = selected.vol
     vol.position.copy(vol.userData.home)
-    vol.rotation.set(-0.08, 0, 0)
+    if (vol.userData.above) settlePile(vol, 0)
+    if (vol.userData.rest) vol.quaternion.copy(vol.userData.rest)
+    else vol.rotation.set(-0.08, 0, 0)
     vol.updateMatrixWorld()
     selected = null
     needsRender = true
@@ -371,7 +375,7 @@ async function init() {
         bay = bay == null ? 0 : null
         destination = detail
       } else if (delta && bay != null) {
-        bay = (bay + stride() * delta + display.bays) % display.bays
+        bay = (bay + delta + display.bays) % display.bays
         destination = detail
       } else {
         bay = null
@@ -503,20 +507,19 @@ async function init() {
     )
     ray.setFromCamera(point, cam)
     if (display) {
-      const [hit] = ray.intersectObjects(display.volumes, false)
-      let index = hit?.object.userData.index
-      if (index == null) {
-        const local = ray.ray.clone().applyMatrix4(display.group.matrixWorld.clone().invert())
-        const pos = local.at((.21 - local.origin.z) / local.direction.z, target)
-        index = display.volumes.findIndex((vol, i) => {
-          const dx = Math.abs(vol.userData.home.x - pos.x)
-          const y = pos.y - vol.position.y + vol.scale.y / 2
-          if (e.pointerType !== 'mouse' && dx < display.pitch / 2 &&
-              y >= -.045 && y < display.interval - .045) return true
-          if (!shelf[i].badge || detail === 'staff') return false
-          return dx < .08 && y < 0 && y > (detail === 'stars' ? -.18 : -.078)
-        })
+      let [hit] = ray.intersectObjects(display.volumes, false)
+      // Give a finger just outside a binding a second chance. Never
+      // override a direct hit, including on the thinnest books in a pile.
+      if (!hit && e.pointerType !== 'mouse') {
+        const nearby = new T.Vector2()
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+          nearby.set(point.x + dx * 12 / rect.width, point.y + dy * 12 / rect.height)
+          ray.setFromCamera(nearby, cam)
+          hit = ray.intersectObjects(display.volumes, false)[0]
+          if (hit) break
+        }
       }
+      const index = hit?.object.userData.index
       return shelf[index] ? { index, label: shelf[index].title } : null
     }
     if (detail === 'aisle') {
@@ -652,6 +655,11 @@ async function init() {
   function take(index, cb) {
     const vol = visibleVolumes()[index]
     selected = { vol, origin: vol.position.clone(), start: performance.now(), cb }
+    if (display) {
+      selected.facing = vol.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(cam.quaternion)
+      selected.clear = vol.userData.home.clone()
+      selected.clear.z = detail === 'stars' ? selected.origin.z + .22 : .45
+    }
     hint(null)
     $('console').inert = true
   }
@@ -738,11 +746,22 @@ async function init() {
         const part = Math.max(0, Math.min(1, (now - selected.start) / duration))
         const t = ease(selected.returning ? 1 - part : part)
         target.set(0, 0, -1.7).applyQuaternion(cam.quaternion).add(cam.position)
-        if (display) display.group.worldToLocal(target)
-        vol.position.lerpVectors(selected.returning ? home : selected.origin, target, t)
-        vol.position.y += Math.sin(t * Math.PI) * 0.19
-        vol.rotation.y = Math.sin(t * Math.PI) * 0.55
-        vol.rotation.x = -0.08 * (1 - t)
+        if (display) {
+          // Slide the binding straight out of its slot before turning it
+          // towards the reader. Return it to its exact shelf orientation.
+          const lift = Math.max(0, (t - .25) / .75)
+          vol.parent.worldToLocal(target)
+          vol.position.lerpVectors(selected.returning ? home : selected.origin, selected.clear,
+            Math.min(1, t * 4)).lerp(target, lift)
+          vol.position.y += Math.sin(lift * Math.PI) * .15
+          vol.quaternion.slerpQuaternions(vol.userData.rest, selected.facing, lift)
+          if (vol.userData.above) settlePile(vol, T.MathUtils.smoothstep(t, .18, .46))
+        } else {
+          vol.position.lerpVectors(selected.returning ? home : selected.origin, target, t)
+          vol.position.y += Math.sin(t * Math.PI) * 0.19
+          vol.rotation.y = Math.sin(t * Math.PI) * 0.55
+          vol.rotation.x = -0.08 * (1 - t)
+        }
         if (part === 1) {
           if (selected.returning) selected = null
           else if (selected.cb) {
